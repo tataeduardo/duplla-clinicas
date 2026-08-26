@@ -19,16 +19,20 @@ export async function resolveTenant(req: Request, res: Response, next: NextFunct
     return;
   }
 
-  const [clinica] = await db
-    .select({ id: clinicas.id })
-    .from(clinicas)
-    .where(eq(clinicas.id, clinicaId));
+  try {
+    const [clinica] = await db
+      .select({ id: clinicas.id })
+      .from(clinicas)
+      .where(eq(clinicas.id, clinicaId));
 
-  if (!clinica) {
-    res.status(404).json({ error: "Clínica não encontrada" });
-    return;
+    if (!clinica) {
+      res.status(404).json({ error: "Clínica não encontrada" });
+      return;
+    }
+
+    req.clinicaId = clinica.id;
+    next();
+  } catch (err) {
+    next(err);
   }
-
-  req.clinicaId = clinica.id;
-  next();
 }
