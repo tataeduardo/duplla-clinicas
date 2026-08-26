@@ -1,0 +1,54 @@
+import { boolean, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+export const clinicas = pgTable("clinicas", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nome: text("nome").notNull(),
+  tipo: text("tipo"),
+  telefoneWhatsapp: text("telefone_whatsapp").unique(),
+  promptCustomizado: text("prompt_customizado"),
+  horarioFuncionamento: jsonb("horario_funcionamento"),
+  ativo: boolean("ativo").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const baseConhecimento = pgTable("base_conhecimento", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+  titulo: text("titulo").notNull(),
+  conteudo: text("conteudo").notNull(),
+  tags: text("tags").array(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const leads = pgTable("leads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+  telefone: text("telefone").notNull(),
+  nome: text("nome"),
+  status: text("status").notNull().default("novo"),
+  origem: text("origem"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const conversas = pgTable("conversas", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+  leadId: uuid("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+  papel: text("papel").notNull(),
+  conteudo: text("conteudo").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const agendamentos = pgTable("agendamentos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+  leadId: uuid("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+  dataHora: timestamp("data_hora", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("confirmado"),
+  observacoes: text("observacoes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
