@@ -4,9 +4,14 @@ export function errorHandler(
   err: unknown,
   _req: Request,
   res: Response,
-  _next: NextFunction
+  next: NextFunction
 ) {
   console.error(err);
-  const message = err instanceof Error ? err.message : "Erro interno";
-  res.status(500).json({ error: message });
+
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  res.status(500).json({ error: "Erro interno" });
 }

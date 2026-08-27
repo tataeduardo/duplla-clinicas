@@ -31,12 +31,12 @@
 **Interfaces:**
 - Produces: env vars `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` consumed by `docker-compose.yml` and, later, by `DATABASE_URL` in `/server/.env`.
 
-- [ ] **Step 1: Initialize git repository**
+- [x] **Step 1: Initialize git repository**
 
 Run: `git init`
 Expected: `Initialized empty Git repository in .../.git/`
 
-- [ ] **Step 2: Create root `.gitignore`**
+- [x] **Step 2: Create root `.gitignore`**
 
 ```gitignore
 node_modules/
@@ -45,7 +45,7 @@ dist/
 *.log
 ```
 
-- [ ] **Step 3: Create root `.env.example`**
+- [x] **Step 3: Create root `.env.example`**
 
 ```
 POSTGRES_USER=duplla
@@ -54,7 +54,7 @@ POSTGRES_DB=duplla_clinicas
 POSTGRES_PORT=5432
 ```
 
-- [ ] **Step 4: Create `docker-compose.yml`**
+- [x] **Step 4: Create `docker-compose.yml`**
 
 ```yaml
 services:
@@ -79,7 +79,7 @@ volumes:
   duplla_pgdata:
 ```
 
-- [ ] **Step 5: Copy `.env.example` to `.env` and bring Postgres up**
+- [ ] **Step 5: Copy `.env.example` to `.env` and bring Postgres up** — pendente: requer Docker (ver README)
 
 Run:
 ```bash
@@ -89,7 +89,7 @@ docker compose ps
 ```
 Expected: `postgres` service listed with status `healthy` (may take a few seconds — re-run `docker compose ps` if still `starting`).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add .gitignore .env.example docker-compose.yml
@@ -106,7 +106,7 @@ git commit -m "chore: add docker compose postgres service and root env template"
 **Interfaces:**
 - Produces: tables `clinicas`, `base_conhecimento`, `leads`, `conversas`, `agendamentos` — exact columns consumed by `server/src/db/schema.ts` in Task 5.
 
-- [ ] **Step 1: Write `db/migrations/0001_init.sql`**
+- [x] **Step 1: Write `db/migrations/0001_init.sql`**
 
 ```sql
 CREATE TABLE IF NOT EXISTS clinicas (
@@ -189,7 +189,7 @@ CREATE POLICY tenant_isolation ON agendamentos
     USING (clinica_id = current_setting('app.clinica_id', true)::uuid);
 ```
 
-- [ ] **Step 2: Verify the SQL applies cleanly**
+- [ ] **Step 2: Verify the SQL applies cleanly** — pendente: requer Docker (ver README)
 
 Run (uses the Postgres container from Task 1, requires `.env` already sourced by docker-compose):
 ```bash
@@ -198,7 +198,7 @@ docker compose exec -T postgres psql -U duplla -d duplla_clinicas -c "\dt"
 ```
 Expected: no errors, and `\dt` lists `clinicas`, `base_conhecimento`, `leads`, `conversas`, `agendamentos`.
 
-- [ ] **Step 3: Reset the database so Task 4's migration runner applies it fresh**
+- [ ] **Step 3: Reset the database so Task 4's migration runner applies it fresh** — pendente: requer Docker (ver README)
 
 Run:
 ```bash
@@ -207,7 +207,7 @@ docker compose up -d
 ```
 Expected: fresh, empty Postgres volume (tables from Step 2's manual check are gone; Task 4 will re-apply them through the runner).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add db/migrations/0001_init.sql
@@ -227,7 +227,7 @@ git commit -m "feat: add initial schema migration for clinicas, leads, conversas
 **Interfaces:**
 - Produces: npm scripts `dev`, `build`, `start`, `migrate`, `typecheck` used by all later tasks and by the README.
 
-- [ ] **Step 1: Create `server/package.json`**
+- [x] **Step 1: Create `server/package.json`**
 
 ```json
 {
@@ -259,7 +259,7 @@ git commit -m "feat: add initial schema migration for clinicas, leads, conversas
 }
 ```
 
-- [ ] **Step 2: Create `server/tsconfig.json`**
+- [x] **Step 2: Create `server/tsconfig.json`**
 
 ```json
 {
@@ -279,7 +279,7 @@ git commit -m "feat: add initial schema migration for clinicas, leads, conversas
 }
 ```
 
-- [ ] **Step 3: Create `server/.env.example`**
+- [x] **Step 3: Create `server/.env.example`**
 
 ```
 DATABASE_URL=postgres://duplla:change_me@localhost:5432/duplla_clinicas
@@ -289,7 +289,7 @@ WHATSAPP_VERIFY_TOKEN=
 PORT=3000
 ```
 
-- [ ] **Step 4: Create `server/.gitignore`**
+- [x] **Step 4: Create `server/.gitignore`**
 
 ```gitignore
 node_modules/
@@ -297,7 +297,7 @@ dist/
 .env
 ```
 
-- [ ] **Step 5: Copy env and install dependencies**
+- [x] **Step 5: Copy env and install dependencies**
 
 Run:
 ```bash
@@ -306,7 +306,7 @@ cd server && pnpm install
 ```
 Expected: `pnpm install` completes with a `pnpm-lock.yaml` created and no errors.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server/package.json server/tsconfig.json server/.env.example server/.gitignore server/pnpm-lock.yaml
@@ -324,7 +324,7 @@ git commit -m "chore: scaffold server package with express, drizzle, and anthrop
 - Consumes: SQL files in `db/migrations/*.sql` (Task 2), env var `DATABASE_URL` (Task 3's `.env`).
 - Produces: `_migrations` tracking table in Postgres; `pnpm migrate` script (already defined in Task 3's `package.json`).
 
-- [ ] **Step 1: Write `server/src/db/migrate.ts`**
+- [x] **Step 1: Write `server/src/db/migrate.ts`**
 
 ```ts
 import { readdirSync, readFileSync } from "node:fs";
@@ -385,22 +385,22 @@ main().catch((err) => {
 });
 ```
 
-- [ ] **Step 2: Run the migration against the fresh database from Task 2**
+- [ ] **Step 2: Run the migration against the fresh database from Task 2** — pendente: requer Docker (ver README)
 
 Run: `cd server && pnpm migrate`
 Expected: prints `apply 0001_init.sql`.
 
-- [ ] **Step 3: Verify idempotency**
+- [ ] **Step 3: Verify idempotency** — pendente: requer Docker (ver README)
 
 Run: `pnpm migrate` (again)
 Expected: prints `skip  0001_init.sql (already applied)`, no errors.
 
-- [ ] **Step 4: Verify tables exist**
+- [ ] **Step 4: Verify tables exist** — pendente: requer Docker (ver README)
 
 Run: `docker compose exec -T postgres psql -U duplla -d duplla_clinicas -c "\dt"`
 Expected: lists `_migrations`, `clinicas`, `base_conhecimento`, `leads`, `conversas`, `agendamentos`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add server/src/db/migrate.ts
@@ -419,7 +419,7 @@ git commit -m "feat: add sql migration runner"
 - Consumes: table/column names from `db/migrations/0001_init.sql` (Task 2), `DATABASE_URL` env var.
 - Produces: `db` (Drizzle instance) and `pool` (raw `pg.Pool`) exported from `server/src/db/client.ts`; table objects `clinicas`, `baseConhecimento`, `leads`, `conversas`, `agendamentos` exported from `server/src/db/schema.ts` — consumed by `server/src/middleware/tenant.ts` (Task 7).
 
-- [ ] **Step 1: Write `server/src/db/schema.ts`**
+- [x] **Step 1: Write `server/src/db/schema.ts`**
 
 ```ts
 import { boolean, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
@@ -478,7 +478,7 @@ export const agendamentos = pgTable("agendamentos", {
 });
 ```
 
-- [ ] **Step 2: Write `server/src/db/client.ts`**
+- [x] **Step 2: Write `server/src/db/client.ts`**
 
 ```ts
 import "dotenv/config";
@@ -494,12 +494,12 @@ export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle(pool, { schema });
 ```
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 Run: `cd server && pnpm typecheck`
 Expected: exits 0, no type errors.
 
-- [ ] **Step 4: Verify the client can query the live database**
+- [ ] **Step 4: Verify the client can query the live database** — pendente: requer Docker (ver README)
 
 Run:
 ```bash
@@ -514,7 +514,7 @@ import('./src/db/client.ts').then(async ({ db, pool }) => {
 ```
 Expected: prints `rows: 0` (empty table, no errors). If `--experimental-strip-types` is unavailable in your Node version, run the equivalent check with `pnpm tsx -e "..."` instead (same script body).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add server/src/db/schema.ts server/src/db/client.ts
@@ -532,7 +532,7 @@ git commit -m "feat: add drizzle schema and db client"
 **Interfaces:**
 - Produces: Express `app` listening on `PORT` (env, default 3000), `GET /health` route, `errorHandler` middleware — consumed by Tasks 7 and 8 which add more routes to `index.ts`.
 
-- [ ] **Step 1: Write `server/src/middleware/error-handler.ts`**
+- [x] **Step 1: Write `server/src/middleware/error-handler.ts`**
 
 ```ts
 import type { NextFunction, Request, Response } from "express";
@@ -549,7 +549,7 @@ export function errorHandler(
 }
 ```
 
-- [ ] **Step 2: Write `server/src/index.ts`**
+- [x] **Step 2: Write `server/src/index.ts`**
 
 ```ts
 import "dotenv/config";
@@ -571,13 +571,13 @@ app.listen(port, () => {
 });
 ```
 
-- [ ] **Step 3: Start the dev server and verify the health check**
+- [x] **Step 3: Start the dev server and verify the health check**
 
 Run (in one terminal): `cd server && pnpm dev`
 Then (in another terminal): `curl -i http://localhost:3000/health`
 Expected: `HTTP/1.1 200 OK` with body `{"status":"ok"}`. Leave the dev server running for the next tasks (it hot-reloads on save via `tsx watch`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add server/src/middleware/error-handler.ts server/src/index.ts
@@ -597,7 +597,7 @@ git commit -m "feat: add express app skeleton with health check"
 - Consumes: `db`, `clinicas` from `server/src/db/client.ts` / `schema.ts` (Task 5).
 - Produces: `resolveTenant` middleware (attaches `req.clinicaId`), `painelRouter` mounted at `/painel` — pattern reused by any future painel route.
 
-- [ ] **Step 1: Write `server/src/middleware/tenant.ts`**
+- [x] **Step 1: Write `server/src/middleware/tenant.ts`**
 
 ```ts
 import type { NextFunction, Request, Response } from "express";
@@ -636,7 +636,7 @@ export async function resolveTenant(req: Request, res: Response, next: NextFunct
 }
 ```
 
-- [ ] **Step 2: Write `server/src/routes/painel.ts`**
+- [x] **Step 2: Write `server/src/routes/painel.ts`**
 
 ```ts
 import { Router } from "express";
@@ -649,7 +649,7 @@ painelRouter.get("/me", resolveTenant, (req, res) => {
 });
 ```
 
-- [ ] **Step 3: Modify `server/src/index.ts` to mount the painel router**
+- [x] **Step 3: Modify `server/src/index.ts` to mount the painel router**
 
 Add the import near the top:
 ```ts
@@ -660,7 +660,7 @@ Add the mount call before `app.use(errorHandler);`:
 app.use("/painel", painelRouter);
 ```
 
-- [ ] **Step 4: Insert a test clinica row**
+- [ ] **Step 4: Insert a test clinica row** — pendente: requer Docker (ver README)
 
 Run:
 ```bash
@@ -668,7 +668,7 @@ docker compose exec -T postgres psql -U duplla -d duplla_clinicas -c "INSERT INT
 ```
 Expected: prints one UUID — copy it for the next step.
 
-- [ ] **Step 5: Verify the tenant middleware end-to-end**
+- [ ] **Step 5: Verify the tenant middleware end-to-end** — pendente: requer Docker (ver README)
 
 Run (replace `<id>` with the UUID from Step 4; the dev server from Task 6 auto-reloaded on save):
 ```bash
@@ -678,7 +678,7 @@ curl -i http://localhost:3000/painel/me
 ```
 Expected: first call → `200` with `{"clinicaId":"<id>"}`; second → `404`; third → `400`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server/src/middleware/tenant.ts server/src/routes/painel.ts server/src/index.ts
@@ -697,7 +697,7 @@ git commit -m "feat: add tenant resolution middleware and painel route"
 - Consumes: env vars `WHATSAPP_VERIFY_TOKEN` (Task 3's `.env`).
 - Produces: `webhookRouter` mounted at `/webhook` — the entry point future agent logic will hang off of.
 
-- [ ] **Step 1: Write `server/src/routes/webhook.ts`**
+- [x] **Step 1: Write `server/src/routes/webhook.ts`**
 
 ```ts
 import { Router } from "express";
@@ -723,7 +723,7 @@ webhookRouter.post("/", (req, res) => {
 });
 ```
 
-- [ ] **Step 2: Modify `server/src/index.ts` to mount the webhook router**
+- [x] **Step 2: Modify `server/src/index.ts` to mount the webhook router**
 
 Add the import near the top:
 ```ts
@@ -734,7 +734,7 @@ Add the mount call before `app.use(errorHandler);` (alongside the `/painel` line
 app.use("/webhook", webhookRouter);
 ```
 
-- [ ] **Step 3: Set a verify token and verify the webhook endpoints**
+- [x] **Step 3: Set a verify token and verify the webhook endpoints**
 
 Add to `server/.env`: `WHATSAPP_VERIFY_TOKEN=teste123` (dev server picks it up on restart — stop and re-run `pnpm dev`).
 
@@ -746,7 +746,7 @@ curl -i -X POST http://localhost:3000/webhook -H "Content-Type: application/json
 ```
 Expected: first call → `200` with body `abc123`; second → `403`; third → `200`, and the dev server log prints `mensagem recebida: {"foo":"bar"}`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add server/src/routes/webhook.ts server/src/index.ts server/.env.example
@@ -764,7 +764,7 @@ git commit -m "feat: add whatsapp webhook route"
 - Consumes: `ANTHROPIC_API_KEY` env var.
 - Produces: `anthropic` (typed `Anthropic` client instance) — future agent logic will import this to call `anthropic.messages.create(...)`.
 
-- [ ] **Step 1: Write `server/src/agent/anthropic.ts`**
+- [x] **Step 1: Write `server/src/agent/anthropic.ts`**
 
 ```ts
 import "dotenv/config";
@@ -777,19 +777,19 @@ if (!process.env.ANTHROPIC_API_KEY) {
 export const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 ```
 
-- [ ] **Step 2: Set a placeholder key and typecheck**
+- [x] **Step 2: Set a placeholder key and typecheck**
 
 Add to `server/.env`: `ANTHROPIC_API_KEY=sk-ant-placeholder` (a real key isn't needed yet — the client only needs to construct without throwing; no API call is made in this task).
 
 Run: `cd server && pnpm typecheck`
 Expected: exits 0, no type errors.
 
-- [ ] **Step 3: Verify the client constructs without throwing**
+- [x] **Step 3: Verify the client constructs without throwing**
 
 Run: `cd server && pnpm tsx -e "import('./src/agent/anthropic.js').then(() => console.log('ok'))"`
 Expected: prints `ok`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add server/src/agent/anthropic.ts
@@ -810,9 +810,9 @@ git commit -m "feat: add anthropic sdk client for the agent"
 **Interfaces:**
 - None — documentation and placeholder only.
 
-- [ ] **Step 1: Create `painel/.gitkeep`** (empty file)
+- [x] **Step 1: Create `painel/.gitkeep`** (empty file)
 
-- [ ] **Step 2: Create `painel/README.md`**
+- [x] **Step 2: Create `painel/README.md`**
 
 ```markdown
 # Painel do Dono
@@ -825,7 +825,7 @@ autenticando-se e enviando o header `x-clinica-id` (ou um mecanismo de sessão
 equivalente) esperado pelo middleware `resolveTenant`.
 ```
 
-- [ ] **Step 3: Create `docs/architecture.md`**
+- [x] **Step 3: Create `docs/architecture.md`**
 
 ```markdown
 # Arquitetura — Duplla Clínicas
@@ -869,7 +869,7 @@ Lógica de negócio do agente de IA, integração real com a API do WhatsApp, e
 qualquer implementação do painel além da estrutura de pastas.
 ```
 
-- [ ] **Step 4: Create `docs/prompt-esqueleto.md`**
+- [x] **Step 4: Create `docs/prompt-esqueleto.md`**
 
 ```markdown
 # Esqueleto de Prompt do Agente
@@ -892,7 +892,7 @@ scaffold inicial.
    `agendamentos`, atualizar `status` do `lead`.
 ```
 
-- [ ] **Step 5: Create root `README.md`**
+- [x] **Step 5: Create root `README.md`**
 
 ```markdown
 # Duplla Clínicas
@@ -957,7 +957,7 @@ acesso a dados).
 - `pnpm typecheck` — checagem de tipos sem emitir arquivos.
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add painel/.gitkeep painel/README.md docs/architecture.md docs/prompt-esqueleto.md README.md

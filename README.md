@@ -51,6 +51,20 @@ acesso a dados).
 
    Deve retornar `{"status":"ok"}`.
 
+## Aviso: verificação pendente com Docker
+
+Este scaffold inicial foi implementado num ambiente sem Docker instalado.
+Por isso, as verificações que dependem de um Postgres real rodando via
+Docker — subir o container (`docker compose up`), aplicar as migrations de
+verdade (`pnpm migrate`) e testar rotas que consultam o banco (`/painel/me`)
+— não foram executadas nesse ambiente. Só foram validados o typecheck e
+partes que não tocam o banco.
+
+Na primeira vez que configurar o ambiente, rode o checklist completo acima
+("Subindo o ambiente") de ponta a ponta para confirmar que tudo funciona:
+`docker compose up -d`, `pnpm migrate`, e os testes de rota com `curl`
+(incluindo `/painel/me` com um `clinica_id` real inserido no banco).
+
 ## Scripts do `/server`
 
 - `pnpm dev` — inicia a API em modo watch (`tsx`).

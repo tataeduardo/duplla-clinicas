@@ -5,7 +5,13 @@ import { painelRouter } from "./routes/painel.js";
 import { webhookRouter } from "./routes/webhook.js";
 
 const app = express();
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      (req as express.Request).rawBody = buf;
+    },
+  })
+);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
