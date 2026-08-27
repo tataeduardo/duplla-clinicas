@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import type { FunnelStage } from "@/lib/mock-data/dashboard";
 
-const STAGE_COLORS = ["#e5e7eb", "#f9a8d4", "#f472b6", "#FF1694"];
+const STAGE_COLORS = ["#9ca3af", "#f9a8d4", "#f472b6", "#FF1694"];
 
 export function SalesFunnel({ data }: { data: FunnelStage[] }) {
   return (
@@ -29,13 +29,13 @@ export function SalesFunnel({ data }: { data: FunnelStage[] }) {
             width={120}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 13, fill: "#6b7280" }}
+            tick={{ fontSize: 13, fill: "var(--muted-foreground)" }}
           />
           <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={28}>
             <LabelList
               dataKey="value"
               position="right"
-              style={{ fontSize: 13, fontWeight: 600, fill: "#6b7280" }}
+              style={{ fontSize: 13, fontWeight: 600, fill: "var(--foreground)" }}
             />
             {data.map((entry, index) => (
               <Cell

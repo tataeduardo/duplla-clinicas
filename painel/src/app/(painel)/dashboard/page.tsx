@@ -1,15 +1,7 @@
-import {
-  CalendarCheck,
-  MessageCircle,
-  TrendingUp,
-  UserPlus,
-} from "lucide-react";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { SalesFunnel } from "@/components/dashboard/sales-funnel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SALES_FUNNEL, SUMMARY_METRICS } from "@/lib/mock-data/dashboard";
-
-const ICONS = [MessageCircle, CalendarCheck, UserPlus, TrendingUp];
 
 export default function DashboardPage() {
   return (
@@ -22,8 +14,8 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {SUMMARY_METRICS.map((metric, index) => (
-          <SummaryCard key={metric.label} metric={metric} icon={ICONS[index]} />
+        {SUMMARY_METRICS.map((metric) => (
+          <SummaryCard key={metric.label} metric={metric} />
         ))}
       </div>
 

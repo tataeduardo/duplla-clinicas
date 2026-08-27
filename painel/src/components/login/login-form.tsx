@@ -14,7 +14,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="relative z-10 w-full max-w-sm rounded-2xl border border-white/20 bg-background/70 p-8 shadow-2xl backdrop-blur-md">
+    <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-background/70 p-8 shadow-2xl backdrop-blur-md dark:border-white/20">
       <div className="mb-6 flex flex-col items-center gap-2 text-center">
         <div className="rounded bg-brand-magenta px-3 py-1.5">
           <span className="font-marker text-3xl leading-none text-brand-magenta-foreground">

@@ -11,6 +11,11 @@ conexão ao `/server` ainda). As demais telas (Conversas, Templates,
 Agenda, Base de Conhecimento, Configurações) existem na navegação como
 "em breve" — a funcionalidade real de cada uma vem em ciclos futuros.
 
+A sidebar hoje é binária (completa a partir do breakpoint `md`,
+substituída por menu hambúrguer abaixo dele) — o estado intermediário
+"colapsada para ícones" em telas médias, previsto na spec original,
+ainda não foi implementado e fica para um ciclo futuro.
+
 ## Rodando localmente
 
 ```bash
@@ -42,5 +47,9 @@ Depois de rodar `pnpm dev`, confira no navegador:
 
 ## Stack
 
-Next.js 15 (App Router) + TypeScript, Tailwind CSS v4, shadcn/ui,
+Next.js 16 (App Router) + TypeScript, Tailwind CSS v4, shadcn/ui,
 next-themes, Magic UI, Recharts, pnpm.
+
+Os componentes shadcn/ui deste projeto são baseados em `@base-ui/react`,
+não em Radix UI — qualquer prop `asChild` de exemplos/documentação do
+shadcn "clássico" deve virar `render` aqui.

@@ -1,32 +1,44 @@
+export type SummaryMetricIcon = "conversas" | "agendamentos" | "leads" | "conversao";
+
 export interface SummaryMetric {
+  icon: SummaryMetricIcon;
   label: string;
-  value: string;
+  value: number;
+  format: "count" | "percent";
   trend: {
     direction: "up" | "down";
-    value: string;
+    delta: number;
   };
 }
 
 export const SUMMARY_METRICS: SummaryMetric[] = [
   {
+    icon: "conversas",
     label: "Conversas ativas",
-    value: "18",
-    trend: { direction: "up", value: "+12%" },
+    value: 18,
+    format: "count",
+    trend: { direction: "up", delta: 12 },
   },
   {
+    icon: "agendamentos",
     label: "Agendamentos do dia",
-    value: "7",
-    trend: { direction: "up", value: "+3%" },
+    value: 7,
+    format: "count",
+    trend: { direction: "up", delta: 3 },
   },
   {
+    icon: "leads",
     label: "Novos leads",
-    value: "24",
-    trend: { direction: "up", value: "+18%" },
+    value: 24,
+    format: "count",
+    trend: { direction: "up", delta: 18 },
   },
   {
+    icon: "conversao",
     label: "Taxa de conversão",
-    value: "32%",
-    trend: { direction: "down", value: "-2%" },
+    value: 32,
+    format: "percent",
+    trend: { direction: "down", delta: 2 },
   },
 ];
 

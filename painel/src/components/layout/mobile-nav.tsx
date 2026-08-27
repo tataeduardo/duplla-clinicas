@@ -25,7 +25,7 @@ export function MobileNav() {
       >
         <Menu className="h-5 w-5" />
       </SheetTrigger>
-      <SheetContent side="left" className="w-64 p-0">
+      <SheetContent side="left" className="w-64 p-0 data-[side=left]:w-64">
         <SheetHeader className="h-16 justify-center border-b px-4">
           <SheetTitle className="text-left">
             <BrandMark />
