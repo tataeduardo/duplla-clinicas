@@ -1,23 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ConversaList } from "./conversa-list";
 import { ConversaDetail } from "./conversa-detail";
-import type { Conversa } from "@/lib/mock-data/conversas";
+import { getConversasMock, type Conversa } from "@/lib/mock-data/conversas";
 
-export function ConversasView({ conversasIniciais }: { conversasIniciais: Conversa[] }) {
-  const [conversas, setConversas] = useState(conversasIniciais);
-  const [selecionadaId, setSelecionadaId] = useState(conversasIniciais[0]?.id ?? "");
+export function ConversasView() {
+  const [conversas, setConversas] = useState<Conversa[] | null>(null);
+  const [selecionadaId, setSelecionadaId] = useState("");
+
+  useEffect(() => {
+    setConversas(getConversasMock());
+  }, []);
 
   const conversaSelecionada = useMemo(
-    () => conversas.find((conversa) => conversa.id === selecionadaId),
+    () => conversas?.find((conversa) => conversa.id === selecionadaId),
     [conversas, selecionadaId],
   );
 
   function handleTogglePausado() {
     setConversas((atual) =>
-      atual.map((conversa) =>
+      (atual ?? []).map((conversa) =>
         conversa.id === selecionadaId
           ? {
               ...conversa,
@@ -30,7 +34,7 @@ export function ConversasView({ conversasIniciais }: { conversasIniciais: Conver
 
   function handleEnviarMensagem(texto: string) {
     setConversas((atual) =>
-      atual.map((conversa) =>
+      (atual ?? []).map((conversa) =>
         conversa.id === selecionadaId
           ? {
               ...conversa,
@@ -46,6 +50,14 @@ export function ConversasView({ conversasIniciais }: { conversasIniciais: Conver
             }
           : conversa,
       ),
+    );
+  }
+
+  if (!conversas) {
+    return (
+      <div className="flex h-[calc(100vh-8rem)] items-center justify-center rounded-lg border bg-background text-sm text-muted-foreground">
+        Carregando conversas...
+      </div>
     );
   }
 

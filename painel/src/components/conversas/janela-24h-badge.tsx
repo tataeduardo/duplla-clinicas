@@ -13,7 +13,7 @@ function formatarTempoRestante(expiraEm: string): { texto: string; nivel: Nivel 
   const texto = restanteMin <= 0 ? "Janela expirada" : `${horas}h ${minutos}min restantes`;
 
   let nivel: Nivel = "verde";
-  if (restanteMin <= 0 || restanteMin < 120) {
+  if (restanteMin < 120) {
     nivel = "vermelho";
   } else if (restanteMin < 360) {
     nivel = "ambar";

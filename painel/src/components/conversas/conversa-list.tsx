@@ -50,8 +50,10 @@ export function ConversaList({ conversas, selecionadaId, onSelecionar }: Convers
               type="button"
               onClick={() => onSelecionar(conversa.id)}
               className={cn(
-                "flex w-full flex-col gap-1 border-b px-4 py-3 text-left transition-colors hover:bg-muted",
-                conversa.id === selecionadaId && "bg-brand-magenta/10",
+                "flex w-full flex-col gap-1 border-b px-4 py-3 text-left transition-colors",
+                conversa.id === selecionadaId
+                  ? "bg-brand-magenta/10 hover:bg-brand-magenta/15"
+                  : "hover:bg-muted",
               )}
             >
               <div className="flex items-center justify-between gap-2">
