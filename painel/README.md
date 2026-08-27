@@ -7,9 +7,10 @@ agente de IA.
 ## Status
 
 Fundação + Login + Dashboard implementados com **dados mockados** (sem
-conexão ao `/server` ainda). As demais telas (Conversas, Templates,
-Agenda, Base de Conhecimento, Configurações) existem na navegação como
-"em breve" — a funcionalidade real de cada uma vem em ciclos futuros.
+conexão ao `/server` ainda). A tela de Conversas agora tem funcionalidade
+real (mockada). As demais telas (Templates, Agenda, Base de Conhecimento,
+Configurações) existem na navegação como "em breve" — a funcionalidade real
+de cada uma vem em ciclos futuros.
 
 A sidebar hoje é binária (completa a partir do breakpoint `md`,
 substituída por menu hambúrguer abaixo dele) — o estado intermediário
@@ -41,9 +42,16 @@ Depois de rodar `pnpm dev`, confira no navegador:
       escuro em toda a tela (sidebar, cards, funil).
 - [ ] Reduzir a largura da janela para mobile: a sidebar desaparece e um
       ícone de menu (☰) na topbar abre a navegação num painel lateral.
-- [ ] Clicar nos itens "em breve" da sidebar (Conversas, Templates,
-      Agenda, Base de Conhecimento, Configurações) navega para uma tela
-      com a mensagem de "em construção", sem erro.
+- [ ] Clicar nos itens "em breve" da sidebar (Templates, Agenda, Base de
+      Conhecimento, Configurações) navega para uma tela com a mensagem de
+      "em construção", sem erro.
+- [ ] `/conversas`: lista de conversas com busca funcionando; selecionar uma
+      conversa mostra o histórico à direita; "Pausar agente" muda o status
+      e habilita a caixa de resposta manual; enviar uma mensagem manual
+      aparece no histórico; "Retomar agente" desabilita a caixa de novo;
+      o badge de janela de 24h muda de cor conforme a conversa mockada
+      (verde/âmbar/vermelho); em largura mobile, selecionar uma conversa
+      esconde a lista e mostra um botão de voltar.
 
 ## Stack
 
