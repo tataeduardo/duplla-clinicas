@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Scaffold the Painel do Dono as an independent Next.js app with the Duplla design system (cores, tipografia, tema claro/escuro), o shell de navegação compartilhado (sidebar/topbar) com os 7 itens do produto, e as telas de Login e Dashboard totalmente funcionais com dados mockados.
+**Goal:** Scaffold the Painel do Dono as an independent Next.js app with the Duplla design system (cores, tipografia, tema claro/escuro), o shell de navegação compartilhado (sidebar/topbar) com os 6 itens do produto pós-login, e as telas de Login e Dashboard totalmente funcionais com dados mockados.
 
 **Architecture:** `painel/` é um app Next.js 15 (App Router) + TypeScript, independente do `/server`, usando shadcn/ui para componentes de base, Magic UI (via CLI compatível com shadcn) para o efeito visual da tela de login, `next-themes` para o tema, e Recharts para o gráfico de funil. As 5 telas fora de escopo (Templates, Agenda, Base de Conhecimento, Configurações) e Conversas (funcionalidade real vem depois) recebem uma página "em breve" compartilhada, para que a navegação completa já exista.
 
@@ -16,7 +16,7 @@
 - Cor de marca: `#FF1694` (magenta), token CSS `--brand-magenta` / utilitário Tailwind `bg-brand-magenta` / `text-brand-magenta`.
 - Tipografia funcional: Geist (já vem por padrão do `create-next-app`). Tipografia de destaque: Permanent Marker (Google Fonts) — **apenas** no wordmark "duplla", nunca em tabelas/dados/textos longos.
 - Suporte a tema claro/escuro via `next-themes`, classe `dark` no `<html>`.
-- Sidebar lista os 7 itens de navegação do produto; só o Dashboard tem conteúdo real nesta etapa — os outros 6 (Conversas incluído) levam a uma tela "em breve" compartilhada.
+- Sidebar lista os 6 itens de navegação pós-login do produto (Login não é um item de sidebar); só o Dashboard tem conteúdo real nesta etapa — os outros 5 (Conversas incluído) levam a uma tela "em breve" compartilhada.
 - Dados mockados em `painel/src/lib/mock-data/`, com formas pensadas para bater com o schema do backend (`leads`, `agendamentos`, `conversas` — ver `db/migrations/0001_init.sql`).
 - Sem testes automatizados nesta etapa — verificação via `pnpm build` (typecheck + build) e checagem manual visual (documentada para o usuário rodar).
 - Todo componente de base vem do shadcn/ui via CLI; o efeito de destaque da tela de login vem do Magic UI via CLI compatível com shadcn.
