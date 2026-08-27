@@ -75,7 +75,7 @@ painel/
         dashboard/
           page.tsx
         conversas/
-          page.tsx             # placeholder "em breve" (Sub-projeto 2)
+          page.tsx             # placeholder "em breve" (funcionalidade real: Sub-projeto 2)
         templates/
           page.tsx             # placeholder "em breve"
         agenda/
@@ -108,10 +108,11 @@ painel/
 Shell compartilhado em `app/(painel)/layout.tsx`:
 
 - **Sidebar** fixa à esquerda: wordmark "duplla" no topo (Permanent Marker
-  sobre bloco magenta), depois os 7 itens de navegação — Dashboard e
-  Conversas ativos; Templates, Agenda, Base de Conhecimento e
-  Configurações levam a uma tela "em breve" simples (mesma sidebar, mesmo
-  layout, conteúdo central com mensagem de "funcionalidade em construção").
+  sobre bloco magenta), depois os 7 itens de navegação. **Dashboard é a
+  única tela com conteúdo real nesta etapa**; os demais 6 itens (Conversas
+  incluído) levam a uma tela "em breve" simples (mesma sidebar, mesmo
+  layout, conteúdo central com mensagem de "funcionalidade em construção")
+  até seus respectivos sub-projetos futuros.
   Colapsa para ícones em telas médias; vira menu hambúrguer em mobile.
 - **Topbar**: toggle de tema (claro/escuro) e um placeholder de
   avatar/nome da clínica (mockado, sem lógica de sessão real).
