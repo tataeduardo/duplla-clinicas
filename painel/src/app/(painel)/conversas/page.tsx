@@ -1,5 +1,6 @@
-import { ComingSoon } from "@/components/layout/coming-soon";
+import { ConversasView } from "@/components/conversas/conversas-view";
+import { getConversasMock } from "@/lib/mock-data/conversas";
 
 export default function ConversasPage() {
-  return <ComingSoon title="Conversas" />;
+  return <ConversasView conversasIniciais={getConversasMock()} />;
 }
