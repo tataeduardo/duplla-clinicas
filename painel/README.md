@@ -7,11 +7,10 @@ agente de IA.
 ## Status
 
 Fundação + Login + Dashboard implementados com **dados mockados** (sem
-conexão ao `/server` ainda). A tela de Conversas agora tem funcionalidade
-real (mockada). Templates e Agenda foram implementados e já têm
-funcionalidade real. As demais telas (Base de Conhecimento, Configurações)
-existem na navegação como "em breve" — a funcionalidade real de cada uma
-vem em ciclos futuros.
+conexão ao `/server` ainda). Todas as 6 telas pós-login (Conversas,
+Templates, Agenda, Base de Conhecimento, Configurações, Dashboard) têm
+funcionalidade real (mockada); nenhuma integração real com o `/server`,
+WhatsApp ou Google Calendar foi feita ainda.
 
 A sidebar hoje é binária (completa a partir do breakpoint `md`,
 substituída por menu hambúrguer abaixo dele) — o estado intermediário
@@ -43,9 +42,6 @@ Depois de rodar `pnpm dev`, confira no navegador:
       escuro em toda a tela (sidebar, cards, funil).
 - [ ] Reduzir a largura da janela para mobile: a sidebar desaparece e um
       ícone de menu (☰) na topbar abre a navegação num painel lateral.
-- [ ] Clicar nos itens "em breve" da sidebar (Base de Conhecimento,
-      Configurações) navega para uma tela com a mensagem de "em construção",
-      sem erro.
 - [ ] `/conversas`: lista de conversas com busca funcionando; selecionar uma
       conversa mostra o histórico à direita; "Pausar agente" muda o status
       e habilita a caixa de resposta manual; enviar uma mensagem manual
@@ -60,6 +56,13 @@ Depois de rodar `pnpm dev`, confira no navegador:
       magenta; navegar para o mês seguinte e anterior funciona; clicar
       num dia com agendamentos (ou em "+N mais") abre um modal com a
       lista completa daquele dia; o botão "Hoje" volta para o mês atual.
+- [ ] `/base-conhecimento`: criar um novo item preenchendo título, conteúdo
+      e tags mostra o card na lista com as tags como badges; editar um
+      item existente abre o formulário pré-preenchido; excluir pede
+      confirmação antes de remover.
+- [ ] `/configuracoes`: alterar o nome da clínica, tipo, tom de voz,
+      regras de agendamento e desligar/ligar um dia da semana funciona;
+      clicar em "Salvar alterações" mostra um toast de confirmação.
 
 ## Stack
 

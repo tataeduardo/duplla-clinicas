@@ -24,7 +24,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/base-conhecimento",
     label: "Base de Conhecimento",
     icon: BookOpen,
-    comingSoon: true,
   },
-  { href: "/configuracoes", label: "Configurações", icon: Settings, comingSoon: true },
+  { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
