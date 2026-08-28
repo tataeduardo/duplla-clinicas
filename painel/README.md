@@ -6,11 +6,10 @@ agente de IA.
 
 ## Status
 
-Fundação + Login + Dashboard implementados com **dados mockados** (sem
-conexão ao `/server` ainda). Todas as 6 telas pós-login (Conversas,
-Templates, Agenda, Base de Conhecimento, Configurações, Dashboard) têm
-funcionalidade real (mockada); nenhuma integração real com o `/server`,
-WhatsApp ou Google Calendar foi feita ainda.
+Todas as 7 telas do produto (Login, Dashboard, Conversas, Templates,
+Agenda, Base de Conhecimento, Configurações) estão implementadas com
+**dados mockados**; nenhuma integração real com o `/server`, WhatsApp
+ou Google Calendar foi feita ainda.
 
 A sidebar hoje é binária (completa a partir do breakpoint `md`,
 substituída por menu hambúrguer abaixo dele) — o estado intermediário

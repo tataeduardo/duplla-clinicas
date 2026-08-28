@@ -16,6 +16,7 @@ export function HorarioDiaRow({ horario, onAlterar }: HorarioDiaRowProps) {
         <Switch
           checked={horario.ativo}
           onCheckedChange={(ativo) => onAlterar({ ...horario, ativo })}
+          aria-label={horario.dia}
         />
         <span className="text-sm font-medium">{horario.dia}</span>
       </div>
@@ -26,6 +27,7 @@ export function HorarioDiaRow({ horario, onAlterar }: HorarioDiaRowProps) {
             value={horario.abertura}
             onChange={(event) => onAlterar({ ...horario, abertura: event.target.value })}
             className="w-28"
+            aria-label={`Horário de abertura — ${horario.dia}`}
           />
           <span className="text-sm text-muted-foreground">até</span>
           <Input
@@ -33,6 +35,7 @@ export function HorarioDiaRow({ horario, onAlterar }: HorarioDiaRowProps) {
             value={horario.fechamento}
             onChange={(event) => onAlterar({ ...horario, fechamento: event.target.value })}
             className="w-28"
+            aria-label={`Horário de fechamento — ${horario.dia}`}
           />
         </div>
       ) : (

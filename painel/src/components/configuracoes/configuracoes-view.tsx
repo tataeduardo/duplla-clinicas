@@ -81,7 +81,7 @@ export function ConfiguracoesView() {
                   }))
                 }
               >
-                <SelectTrigger id="tipo">
+                <SelectTrigger id="tipo" className="w-full">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -95,9 +95,9 @@ export function ConfiguracoesView() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Número de WhatsApp conectado</Label>
+            <Label htmlFor="whatsapp">Número de WhatsApp conectado</Label>
             <div className="flex items-center gap-2">
-              <Input value={config.telefoneWhatsapp} readOnly />
+              <Input id="whatsapp" value={config.telefoneWhatsapp} readOnly />
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                 Conectado
               </span>
@@ -110,8 +110,10 @@ export function ConfiguracoesView() {
         <CardHeader>
           <CardTitle>Tom de voz do agente</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-2">
+          <Label htmlFor="tomDeVoz">Prompt do agente</Label>
           <Textarea
+            id="tomDeVoz"
             value={config.tomDeVoz}
             onChange={(event) =>
               setConfig((atual) => ({ ...atual, tomDeVoz: event.target.value }))

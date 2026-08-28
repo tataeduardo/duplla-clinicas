@@ -12,7 +12,6 @@ export interface NavItem {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
-  comingSoon?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [

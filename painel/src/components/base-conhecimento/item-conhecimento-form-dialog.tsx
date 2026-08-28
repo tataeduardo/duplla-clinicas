@@ -41,10 +41,14 @@ export function ItemConhecimentoFormDialog({
   }, [aberto, itemEditando]);
 
   function handleSalvar() {
-    const tags = tagsTexto
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter((tag) => tag.length > 0);
+    const tags = Array.from(
+      new Set(
+        tagsTexto
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter((tag) => tag.length > 0),
+      ),
+    );
     onSalvar({ titulo: titulo.trim(), conteudo: conteudo.trim(), tags });
   }
 

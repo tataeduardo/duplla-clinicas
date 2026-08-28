@@ -29,11 +29,6 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               <Icon className="h-4 w-4" />
               {item.label}
             </span>
-            {item.comingSoon && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                em breve
-              </span>
-            )}
           </Link>
         );
       })}
