@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/layout/coming-soon";
+import { ConfiguracoesView } from "@/components/configuracoes/configuracoes-view";
 
 export default function ConfiguracoesPage() {
-  return <ComingSoon title="Configurações" />;
+  return <ConfiguracoesView />;
 }
