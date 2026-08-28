@@ -44,7 +44,14 @@ export function SendTemplateDialog({ template }: { template: Template }) {
             template.
           </DialogDescription>
         </DialogHeader>
-        <Select value={leadId} onValueChange={(value) => setLeadId(value ?? "")}>
+        <Select
+          items={LEADS_JANELA_EXPIRADA.map((lead) => ({
+            value: lead.id,
+            label: `${lead.nome} — ${lead.telefone}`,
+          }))}
+          value={leadId}
+          onValueChange={(value) => setLeadId(value ?? "")}
+        >
           <SelectTrigger>
             <SelectValue placeholder="Selecione um lead" />
           </SelectTrigger>

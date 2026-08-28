@@ -64,7 +64,7 @@ Depois de rodar `pnpm dev`, confira no navegador:
 ## Stack
 
 Next.js 16 (App Router) + TypeScript, Tailwind CSS v4, shadcn/ui,
-next-themes, Magic UI, Recharts, pnpm.
+next-themes, Magic UI, Recharts, sonner (toasts), pnpm.
 
 Os componentes shadcn/ui deste projeto são baseados em `@base-ui/react`,
 não em Radix UI — qualquer prop `asChild` de exemplos/documentação do

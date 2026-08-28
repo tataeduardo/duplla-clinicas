@@ -21,6 +21,10 @@ export function formatarChaveDia(data: Date): string {
   return `${ano}-${mes}-${dia}`;
 }
 
+export function formatarHorario(iso: string): string {
+  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function agruparPorDia(agendamentos: Agendamento[]): Map<string, Agendamento[]> {
   const grupos = new Map<string, Agendamento[]>();
   for (const agendamento of agendamentos) {
@@ -28,6 +32,9 @@ export function agruparPorDia(agendamentos: Agendamento[]): Map<string, Agendame
     const lista = grupos.get(chave) ?? [];
     lista.push(agendamento);
     grupos.set(chave, lista);
+  }
+  for (const lista of grupos.values()) {
+    lista.sort((a, b) => a.dataHora.localeCompare(b.dataHora));
   }
   return grupos;
 }

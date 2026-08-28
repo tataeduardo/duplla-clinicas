@@ -7,10 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Agendamento } from "@/lib/mock-data/agendamentos";
-
-function formatarHorario(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
+import { formatarHorario } from "./calendario-utils";
 
 function formatarData(data: Date): string {
   return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });

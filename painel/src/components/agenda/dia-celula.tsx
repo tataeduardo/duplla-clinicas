@@ -2,16 +2,13 @@
 
 import { cn } from "@/lib/utils";
 import type { Agendamento } from "@/lib/mock-data/agendamentos";
+import { formatarHorario } from "./calendario-utils";
 
 interface DiaCelulaProps {
   data: Date;
   mesReferencia: Date;
   agendamentosDoDia: Agendamento[];
   onAbrirDetalhe: (data: Date) => void;
-}
-
-function formatarHorario(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function DiaCelula({

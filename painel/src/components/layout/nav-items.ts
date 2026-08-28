@@ -17,9 +17,9 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/conversas", label: "Conversas", icon: MessageCircle, comingSoon: true },
-  { href: "/templates", label: "Templates", icon: Sparkles, comingSoon: true },
-  { href: "/agenda", label: "Agenda", icon: Calendar, comingSoon: true },
+  { href: "/conversas", label: "Conversas", icon: MessageCircle },
+  { href: "/templates", label: "Templates", icon: Sparkles },
+  { href: "/agenda", label: "Agenda", icon: Calendar },
   {
     href: "/base-conhecimento",
     label: "Base de Conhecimento",
