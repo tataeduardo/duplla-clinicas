@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/layout/coming-soon";
+import { BaseConhecimentoView } from "@/components/base-conhecimento/base-conhecimento-view";
 
 export default function BaseConhecimentoPage() {
-  return <ComingSoon title="Base de Conhecimento" />;
+  return <BaseConhecimentoView />;
 }
