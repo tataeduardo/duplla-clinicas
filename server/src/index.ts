@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middleware/error-handler.js";
+import { agendamentosRouter } from "./routes/agendamentos.js";
 import { authRouter } from "./routes/auth.js";
 import { leadsRouter } from "./routes/leads.js";
 import { painelRouter } from "./routes/painel.js";
@@ -24,6 +25,7 @@ app.get("/health", (_req, res) => {
 app.use("/auth", authRouter);
 app.use("/painel", painelRouter);
 app.use("/painel/leads", leadsRouter);
+app.use("/painel/agendamentos", agendamentosRouter);
 app.use("/webhook", webhookRouter);
 
 app.use(errorHandler);
