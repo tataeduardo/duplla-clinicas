@@ -1,12 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DiaCelula } from "./dia-celula";
 import { DiaDetalheDialog } from "./dia-detalhe-dialog";
-import { agruparPorDia, formatarChaveDia, getDiasDaGrade } from "./calendario-utils";
-import { getAgendamentosMock, type Agendamento } from "@/lib/mock-data/agendamentos";
+import { AgendamentoFormDialog } from "./agendamento-form-dialog";
+import { ExcluirAgendamentoAlertDialog } from "./excluir-agendamento-alert-dialog";
+import {
+  agruparPorDia,
+  formatarChaveDia,
+  formatarMesParaApi,
+  getDiasDaGrade,
+} from "./calendario-utils";
+import {
+  atualizarAgendamento,
+  criarAgendamento,
+  fetchAgendamentos,
+  type Agendamento,
+  type AtualizarAgendamentoPayload,
+  type CriarAgendamentoPayload,
+} from "@/lib/api/agendamentos";
+import { fetchLeads, type Lead } from "@/lib/api/leads";
+import { SessaoExpiradaError } from "@/lib/api/sessao";
 
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -15,13 +33,47 @@ function inicioDoMes(data: Date): Date {
 }
 
 export function CalendarioMensal() {
+  const router = useRouter();
   const [agendamentos, setAgendamentos] = useState<Agendamento[] | null>(null);
+  const [erro, setErro] = useState(false);
+  const [leads, setLeads] = useState<Lead[]>([]);
   const [mesReferencia, setMesReferencia] = useState(() => inicioDoMes(new Date()));
   const [diaSelecionado, setDiaSelecionado] = useState<Date | null>(null);
+  const [formAberto, setFormAberto] = useState(false);
+  const [agendamentoEditando, setAgendamentoEditando] = useState<Agendamento | null>(null);
+  const [dataInicialForm, setDataInicialForm] = useState<Date | null>(null);
+  const [agendamentoExcluindo, setAgendamentoExcluindo] = useState<Agendamento | null>(null);
+
+  const carregarMes = useCallback(
+    (mes: Date) => {
+      setAgendamentos(null);
+      setErro(false);
+      fetchAgendamentos(formatarMesParaApi(mes))
+        .then(setAgendamentos)
+        .catch((err) => {
+          if (err instanceof SessaoExpiradaError) {
+            router.push("/login");
+            return;
+          }
+          setErro(true);
+        });
+    },
+    [router],
+  );
 
   useEffect(() => {
-    setAgendamentos(getAgendamentosMock());
-  }, []);
+    carregarMes(mesReferencia);
+  }, [mesReferencia, carregarMes]);
+
+  useEffect(() => {
+    fetchLeads()
+      .then(setLeads)
+      .catch((err) => {
+        if (err instanceof SessaoExpiradaError) {
+          router.push("/login");
+        }
+      });
+  }, [router]);
 
   const diasDaGrade = useMemo(() => getDiasDaGrade(mesReferencia), [mesReferencia]);
   const agendamentosPorDia = useMemo(
@@ -39,6 +91,81 @@ export function CalendarioMensal() {
 
   function irParaHoje() {
     setMesReferencia(inicioDoMes(new Date()));
+  }
+
+  function handleNovoAgendamento() {
+    const dataBase = diaSelecionado ?? new Date();
+    setDiaSelecionado(null);
+    setAgendamentoEditando(null);
+    setDataInicialForm(dataBase);
+    setFormAberto(true);
+  }
+
+  function handleEditarAgendamento(agendamento: Agendamento) {
+    setDiaSelecionado(null);
+    setAgendamentoEditando(agendamento);
+    setDataInicialForm(null);
+    setFormAberto(true);
+  }
+
+  function handleFecharForm() {
+    setFormAberto(false);
+    setAgendamentoEditando(null);
+    setDataInicialForm(null);
+  }
+
+  async function handleCriar(payload: CriarAgendamentoPayload) {
+    try {
+      await criarAgendamento(payload);
+      toast.success("Agendamento criado");
+      handleFecharForm();
+      carregarMes(mesReferencia);
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error("Não foi possível criar o agendamento");
+    }
+  }
+
+  async function handleEditar(id: string, payload: AtualizarAgendamentoPayload) {
+    try {
+      await atualizarAgendamento(id, payload);
+      toast.success("Agendamento atualizado");
+      handleFecharForm();
+      carregarMes(mesReferencia);
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error("Não foi possível atualizar o agendamento");
+    }
+  }
+
+  async function handleConfirmarExclusao() {
+    if (!agendamentoExcluindo) return;
+    try {
+      await atualizarAgendamento(agendamentoExcluindo.id, { status: "cancelado" });
+      toast.success("Agendamento excluído");
+      setAgendamentoExcluindo(null);
+      carregarMes(mesReferencia);
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error("Não foi possível excluir o agendamento");
+    }
+  }
+
+  if (erro) {
+    return (
+      <div className="flex h-96 items-center justify-center rounded-lg border bg-background text-sm text-muted-foreground">
+        Não foi possível carregar a agenda.
+      </div>
+    );
   }
 
   if (!agendamentos) {
@@ -104,6 +231,26 @@ export function CalendarioMensal() {
         data={diaSelecionado}
         agendamentos={agendamentosDoDiaSelecionado}
         onFechar={() => setDiaSelecionado(null)}
+        onNovo={handleNovoAgendamento}
+        onEditar={handleEditarAgendamento}
+        onExcluir={(agendamento) => {
+          setDiaSelecionado(null);
+          setAgendamentoExcluindo(agendamento);
+        }}
+      />
+      <AgendamentoFormDialog
+        aberto={formAberto}
+        agendamentoEditando={agendamentoEditando}
+        dataInicial={dataInicialForm}
+        leads={leads}
+        onFechar={handleFecharForm}
+        onCriar={handleCriar}
+        onEditar={handleEditar}
+      />
+      <ExcluirAgendamentoAlertDialog
+        agendamento={agendamentoExcluindo}
+        onCancelar={() => setAgendamentoExcluindo(null)}
+        onConfirmar={handleConfirmarExclusao}
       />
     </div>
   );

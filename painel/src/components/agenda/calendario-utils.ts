@@ -1,4 +1,4 @@
-import type { Agendamento } from "@/lib/mock-data/agendamentos";
+import type { Agendamento } from "@/lib/api/agendamentos";
 
 export function getDiasDaGrade(mesReferencia: Date): Date[] {
   const ano = mesReferencia.getFullYear();
@@ -19,6 +19,12 @@ export function formatarChaveDia(data: Date): string {
   const mes = String(data.getMonth() + 1).padStart(2, "0");
   const dia = String(data.getDate()).padStart(2, "0");
   return `${ano}-${mes}-${dia}`;
+}
+
+export function formatarMesParaApi(data: Date): string {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  return `${ano}-${mes}`;
 }
 
 export function formatarHorario(iso: string): string {

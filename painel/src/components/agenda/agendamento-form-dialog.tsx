@@ -1,0 +1,242 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Lead } from "@/lib/api/leads";
+import type {
+  Agendamento,
+  AtualizarAgendamentoPayload,
+  CriarAgendamentoPayload,
+  StatusAgendamento,
+} from "@/lib/api/agendamentos";
+
+const STATUS_ITEMS: { value: StatusAgendamento; label: string }[] = [
+  { value: "confirmado", label: "Confirmado" },
+  { value: "cancelado", label: "Cancelado" },
+  { value: "concluido", label: "Concluído" },
+];
+
+function paraDatetimeLocal(data: Date): string {
+  const pad = (valor: number) => String(valor).padStart(2, "0");
+  return `${data.getFullYear()}-${pad(data.getMonth() + 1)}-${pad(data.getDate())}T${pad(data.getHours())}:${pad(data.getMinutes())}`;
+}
+
+interface AgendamentoFormDialogProps {
+  aberto: boolean;
+  agendamentoEditando: Agendamento | null;
+  dataInicial: Date | null;
+  leads: Lead[];
+  onFechar: () => void;
+  onCriar: (payload: CriarAgendamentoPayload) => void;
+  onEditar: (id: string, payload: AtualizarAgendamentoPayload) => void;
+}
+
+export function AgendamentoFormDialog({
+  aberto,
+  agendamentoEditando,
+  dataInicial,
+  leads,
+  onFechar,
+  onCriar,
+  onEditar,
+}: AgendamentoFormDialogProps) {
+  const [dataHoraTexto, setDataHoraTexto] = useState("");
+  const [observacoes, setObservacoes] = useState("");
+  const [leadId, setLeadId] = useState("");
+  const [modoNovoLead, setModoNovoLead] = useState(false);
+  const [novoLeadNome, setNovoLeadNome] = useState("");
+  const [novoLeadTelefone, setNovoLeadTelefone] = useState("");
+  const [status, setStatus] = useState<StatusAgendamento>("confirmado");
+
+  useEffect(() => {
+    if (!aberto) return;
+
+    if (agendamentoEditando) {
+      setDataHoraTexto(paraDatetimeLocal(new Date(agendamentoEditando.dataHora)));
+      setObservacoes(agendamentoEditando.observacoes ?? "");
+      setLeadId(agendamentoEditando.leadId);
+      setModoNovoLead(false);
+      setNovoLeadNome("");
+      setNovoLeadTelefone("");
+      setStatus(agendamentoEditando.status);
+    } else {
+      setDataHoraTexto(paraDatetimeLocal(dataInicial ?? new Date()));
+      setObservacoes("");
+      setLeadId("");
+      setModoNovoLead(false);
+      setNovoLeadNome("");
+      setNovoLeadTelefone("");
+      setStatus("confirmado");
+    }
+  }, [aberto, agendamentoEditando, dataInicial]);
+
+  function handleSalvar() {
+    const dataHoraIso = new Date(dataHoraTexto).toISOString();
+
+    if (agendamentoEditando) {
+      onEditar(agendamentoEditando.id, {
+        dataHora: dataHoraIso,
+        observacoes: observacoes.trim() || null,
+        status,
+      });
+      return;
+    }
+
+    if (modoNovoLead) {
+      onCriar({
+        leadNovo: { nome: novoLeadNome.trim(), telefone: novoLeadTelefone.trim() },
+        dataHora: dataHoraIso,
+        observacoes: observacoes.trim(),
+      });
+    } else {
+      onCriar({
+        leadId,
+        dataHora: dataHoraIso,
+        observacoes: observacoes.trim(),
+      });
+    }
+  }
+
+  const valido =
+    dataHoraTexto.length > 0 &&
+    (agendamentoEditando
+      ? true
+      : modoNovoLead
+        ? novoLeadNome.trim().length > 0 && novoLeadTelefone.trim().length > 0
+        : leadId.length > 0);
+
+  return (
+    <Dialog open={aberto} onOpenChange={(valor) => !valor && onFechar()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {agendamentoEditando ? "Editar agendamento" : "Novo agendamento"}
+          </DialogTitle>
+          <DialogDescription>
+            {agendamentoEditando
+              ? "Atualize os dados do agendamento."
+              : "Escolha um lead já cadastrado ou cadastre um novo para este agendamento."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          {!agendamentoEditando && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Lead</Label>
+                <button
+                  type="button"
+                  className="text-xs font-medium text-brand-magenta hover:underline"
+                  onClick={() => setModoNovoLead((atual) => !atual)}
+                >
+                  {modoNovoLead ? "Escolher lead existente" : "Cadastrar novo lead"}
+                </button>
+              </div>
+              {modoNovoLead ? (
+                <div className="space-y-2">
+                  <Input
+                    value={novoLeadNome}
+                    onChange={(event) => setNovoLeadNome(event.target.value)}
+                    placeholder="Nome do lead"
+                    aria-label="Nome do novo lead"
+                  />
+                  <Input
+                    value={novoLeadTelefone}
+                    onChange={(event) => setNovoLeadTelefone(event.target.value)}
+                    placeholder="Telefone (com DDD)"
+                    aria-label="Telefone do novo lead"
+                  />
+                </div>
+              ) : (
+                <Select
+                  items={leads.map((lead) => ({
+                    value: lead.id,
+                    label: lead.nome ? `${lead.nome} — ${lead.telefone}` : lead.telefone,
+                  }))}
+                  value={leadId}
+                  onValueChange={(value) => setLeadId(value ?? "")}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione um lead" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {leads.map((lead) => (
+                      <SelectItem key={lead.id} value={lead.id}>
+                        {lead.nome ? `${lead.nome} — ${lead.telefone}` : lead.telefone}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="data-hora">Data e hora</Label>
+            <Input
+              id="data-hora"
+              type="datetime-local"
+              value={dataHoraTexto}
+              onChange={(event) => setDataHoraTexto(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="observacoes">Observações</Label>
+            <Textarea
+              id="observacoes"
+              value={observacoes}
+              onChange={(event) => setObservacoes(event.target.value)}
+              placeholder="Ex.: primeira consulta, trazer exames anteriores"
+              rows={3}
+            />
+          </div>
+          {agendamentoEditando && (
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select
+                items={STATUS_ITEMS}
+                value={status}
+                onValueChange={(value) => value && setStatus(value as StatusAgendamento)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onFechar}>
+            Cancelar
+          </Button>
+          <Button onClick={handleSalvar} disabled={!valido}>
+            Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

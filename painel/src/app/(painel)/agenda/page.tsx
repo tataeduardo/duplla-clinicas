@@ -6,7 +6,7 @@ export default function AgendaPage() {
       <div>
         <h1 className="text-2xl font-semibold">Agenda</h1>
         <p className="text-sm text-muted-foreground">
-          Agendamentos sincronizados com o Google Calendar
+          Visualize e gerencie os agendamentos da sua clínica
         </p>
       </div>
       <CalendarioMensal />

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { Agendamento } from "@/lib/mock-data/agendamentos";
+import type { Agendamento } from "@/lib/api/agendamentos";
 import { formatarHorario } from "./calendario-utils";
 
 interface DiaCelulaProps {
@@ -48,9 +48,14 @@ export function DiaCelula({
         {visiveis.map((agendamento) => (
           <span
             key={agendamento.id}
-            className="truncate rounded bg-brand-magenta/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-magenta"
+            className={cn(
+              "truncate rounded px-1.5 py-0.5 text-[10px] font-medium",
+              agendamento.status === "cancelado"
+                ? "bg-muted text-muted-foreground line-through"
+                : "bg-brand-magenta/10 text-brand-magenta",
+            )}
           >
-            {formatarHorario(agendamento.dataHora)} {agendamento.leadNome}
+            {formatarHorario(agendamento.dataHora)} {agendamento.leadNome ?? "Lead sem nome"}
           </span>
         ))}
         {restantes > 0 && (
