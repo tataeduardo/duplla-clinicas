@@ -40,7 +40,21 @@ export async function fetchDashboardData(): Promise<DashboardData> {
     throw new Error("Não foi possível carregar os dados do dashboard");
   }
 
-  return resposta.json();
+  const dados = (await resposta.json()) as DashboardData;
+
+  const iconesEsperados: SummaryMetricIcon[] = ["conversas", "agendamentos", "leads", "conversao"];
+  const iconesRecebidos = new Set(dados.metricas?.map((item) => item.icon) ?? []);
+  const formatoValido =
+    Array.isArray(dados.metricas) &&
+    Array.isArray(dados.funil) &&
+    Array.isArray(dados.agendamentosSemana) &&
+    iconesEsperados.every((icone) => iconesRecebidos.has(icone));
+
+  if (!formatoValido) {
+    throw new Error("Resposta do dashboard com formato inesperado");
+  }
+
+  return dados;
 }
 
 export function getMetric(metricas: SummaryMetric[], icon: SummaryMetricIcon): SummaryMetric {

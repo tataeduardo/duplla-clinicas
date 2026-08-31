@@ -33,9 +33,9 @@ async function seedDadosDeExemplo(clinicaId: string) {
     { nome: "Rafael Nunes", telefone: "+5511912340002", status: "qualificado", criadoHorasAtras: 200 },
     { nome: "Juliana Alves", telefone: "+5511912340003", status: "novo", criadoHorasAtras: 10 },
     { nome: "Pedro Menezes", telefone: "+5511912340004", status: "novo", criadoHorasAtras: 5 },
-    { nome: "Camila Duarte", telefone: "+5511912340005", status: "qualificado", criadoHorasAtras: 80 },
+    { nome: "Camila Duarte", telefone: "+5511912340005", status: "convertido", criadoHorasAtras: 80 },
     { nome: "Bruno Ferreira", telefone: "+5511912340006", status: "convertido", criadoHorasAtras: 300 },
-    { nome: "Larissa Prado", telefone: "+5511912340007", status: "novo", criadoHorasAtras: 30 },
+    { nome: "Larissa Prado", telefone: "+5511912340007", status: "qualificado", criadoHorasAtras: 30 },
     { nome: "Diego Martins", telefone: "+5511912340008", status: "qualificado", criadoHorasAtras: 150 },
   ] as const;
 
