@@ -1,4 +1,4 @@
-import type { FunnelStage } from "@/lib/mock-data/dashboard";
+import type { FunnelStage } from "@/lib/api/dashboard";
 
 const CHART_WIDTH = 400;
 const BAND_HEIGHT = 64;

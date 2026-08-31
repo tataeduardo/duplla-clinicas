@@ -13,9 +13,14 @@ import {
 } from "recharts";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AGENDAMENTOS_SEMANA, type SummaryMetric } from "@/lib/mock-data/dashboard";
+import type { AgendamentosDia, SummaryMetric } from "@/lib/api/dashboard";
 
-export function AgendamentosSemanaCard({ metric }: { metric: SummaryMetric }) {
+interface AgendamentosSemanaCardProps {
+  metric: SummaryMetric;
+  dadosSemana: AgendamentosDia[];
+}
+
+export function AgendamentosSemanaCard({ metric, dadosSemana }: AgendamentosSemanaCardProps) {
   return (
     <Card className="flex flex-col transition-shadow hover:shadow-md">
       <CardHeader className="flex flex-row items-start justify-between">
@@ -33,7 +38,7 @@ export function AgendamentosSemanaCard({ metric }: { metric: SummaryMetric }) {
         <div className="h-40 flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
-              data={AGENDAMENTOS_SEMANA}
+              data={dadosSemana}
               margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
             >
               <defs>

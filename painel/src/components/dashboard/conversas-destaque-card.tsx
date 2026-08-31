@@ -6,8 +6,9 @@ import { MessageCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/conversas/status-badge";
-import { getConversasDestaqueDashboard, type SummaryMetric } from "@/lib/mock-data/dashboard";
+import { getConversasDestaqueDashboard } from "@/lib/mock-data/conversas-destaque";
 import type { Conversa } from "@/lib/mock-data/conversas";
+import type { SummaryMetric } from "@/lib/api/dashboard";
 
 function formatarHorarioRelativo(iso: string): string {
   const minutos = Math.round((Date.now() - new Date(iso).getTime()) / 60000);

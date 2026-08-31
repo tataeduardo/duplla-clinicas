@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { SummaryMetric } from "@/lib/mock-data/dashboard";
+import type { SummaryMetric } from "@/lib/api/dashboard";
 
 function formatValue(metric: SummaryMetric): string {
   return metric.format === "percent" ? `${metric.value}%` : `${metric.value}`;
