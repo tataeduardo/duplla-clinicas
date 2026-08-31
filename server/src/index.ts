@@ -1,6 +1,8 @@
 import "dotenv/config";
 import express from "express";
+import cookieParser from "cookie-parser";
 import { errorHandler } from "./middleware/error-handler.js";
+import { authRouter } from "./routes/auth.js";
 import { painelRouter } from "./routes/painel.js";
 import { webhookRouter } from "./routes/webhook.js";
 
@@ -12,11 +14,13 @@ app.use(
     },
   })
 );
+app.use(cookieParser());
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use("/auth", authRouter);
 app.use("/painel", painelRouter);
 app.use("/webhook", webhookRouter);
 
