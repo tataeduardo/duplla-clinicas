@@ -1,16 +1,40 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function LoginForm() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    router.push("/dashboard");
+    setEnviando(true);
+
+    try {
+      const resposta = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, senha }),
+      });
+
+      if (!resposta.ok) {
+        toast.error("E-mail ou senha inválidos");
+        return;
+      }
+
+      router.push("/dashboard");
+    } catch {
+      toast.error("Não foi possível conectar ao servidor");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -26,17 +50,32 @@ export function LoginForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">E-mail</Label>
-          <Input id="email" type="email" placeholder="voce@clinica.com" required />
+          <Input
+            id="email"
+            type="email"
+            placeholder="voce@clinica.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Senha</Label>
-          <Input id="password" type="password" placeholder="••••••••" required />
+          <Input
+            id="password"
+            type="password"
+            placeholder="••••••••"
+            value={senha}
+            onChange={(event) => setSenha(event.target.value)}
+            required
+          />
         </div>
         <Button
           type="submit"
+          disabled={enviando}
           className="w-full bg-brand-magenta text-brand-magenta-foreground shadow-[0_0_24px_-4px] shadow-brand-magenta/60 transition-shadow hover:shadow-brand-magenta/80"
         >
-          Entrar
+          {enviando ? "Entrando..." : "Entrar"}
         </Button>
       </form>
     </div>
