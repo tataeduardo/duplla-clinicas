@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
@@ -44,13 +44,20 @@ export function CalendarioMensal() {
   const [dataInicialForm, setDataInicialForm] = useState<Date | null>(null);
   const [agendamentoExcluindo, setAgendamentoExcluindo] = useState<Agendamento | null>(null);
 
+  const requisicaoAtualRef = useRef(0);
+
   const carregarMes = useCallback(
     (mes: Date) => {
+      const idRequisicao = ++requisicaoAtualRef.current;
       setAgendamentos(null);
       setErro(false);
       fetchAgendamentos(formatarMesParaApi(mes))
-        .then(setAgendamentos)
+        .then((dados) => {
+          if (requisicaoAtualRef.current !== idRequisicao) return;
+          setAgendamentos(dados);
+        })
         .catch((err) => {
+          if (requisicaoAtualRef.current !== idRequisicao) return;
           if (err instanceof SessaoExpiradaError) {
             router.push("/login");
             return;
