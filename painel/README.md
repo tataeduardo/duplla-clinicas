@@ -16,6 +16,18 @@ substituída por menu hambúrguer abaixo dele) — o estado intermediário
 "colapsada para ícones" em telas médias, previsto na spec original,
 ainda não foi implementado e fica para um ciclo futuro.
 
+## Autenticação
+
+O painel agora exige login real contra o backend (`/api/auth/login`,
+proxiado via `next.config.ts`). Use as credenciais da clínica de
+desenvolvimento (criadas via `pnpm seed` no backend):
+
+- E-mail: `dona@clinicasorriso.com.br`
+- Senha: `duplla123`
+
+Rotas do painel redirecionam para `/login` sem sessão válida
+(`painel/src/middleware.ts`).
+
 ## Rodando localmente
 
 ```bash
@@ -62,6 +74,13 @@ Depois de rodar `pnpm dev`, confira no navegador:
 - [ ] `/configuracoes`: alterar o nome da clínica, tipo, tom de voz,
       regras de agendamento e desligar/ligar um dia da semana funciona;
       clicar em "Salvar alterações" mostra um toast de confirmação.
+- [ ] Com o backend rodando (`docker compose up`, `pnpm migrate`,
+      `pnpm seed`, `pnpm dev` no `server/`) e o painel rodando
+      (`pnpm dev`), fazer login com a clínica de desenvolvimento e
+      confirmar que chega ao `/dashboard`; conferir que o nome da
+      clínica aparece na topbar; clicar em sair e confirmar que volta
+      para `/login`; tentar acessar `/dashboard` diretamente sem estar
+      logado e confirmar o redirect para `/login`.
 
 ## Stack
 
