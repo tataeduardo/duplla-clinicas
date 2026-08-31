@@ -45,8 +45,8 @@ interface AgendamentoFormDialogProps {
   dataInicial: Date | null;
   leads: Lead[];
   onFechar: () => void;
-  onCriar: (payload: CriarAgendamentoPayload) => void;
-  onEditar: (id: string, payload: AtualizarAgendamentoPayload) => void;
+  onCriar: (payload: CriarAgendamentoPayload) => Promise<void>;
+  onEditar: (id: string, payload: AtualizarAgendamentoPayload) => Promise<void>;
 }
 
 export function AgendamentoFormDialog({
@@ -65,9 +65,12 @@ export function AgendamentoFormDialog({
   const [novoLeadNome, setNovoLeadNome] = useState("");
   const [novoLeadTelefone, setNovoLeadTelefone] = useState("");
   const [status, setStatus] = useState<StatusAgendamento>("confirmado");
+  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (!aberto) return;
+
+    setSalvando(false);
 
     if (agendamentoEditando) {
       setDataHoraTexto(paraDatetimeLocal(new Date(agendamentoEditando.dataHora)));
@@ -88,30 +91,34 @@ export function AgendamentoFormDialog({
     }
   }, [aberto, agendamentoEditando, dataInicial]);
 
-  function handleSalvar() {
+  async function handleSalvar() {
     const dataHoraIso = new Date(dataHoraTexto).toISOString();
+    setSalvando(true);
+    try {
+      if (agendamentoEditando) {
+        await onEditar(agendamentoEditando.id, {
+          dataHora: dataHoraIso,
+          observacoes: observacoes.trim() || null,
+          status,
+        });
+        return;
+      }
 
-    if (agendamentoEditando) {
-      onEditar(agendamentoEditando.id, {
-        dataHora: dataHoraIso,
-        observacoes: observacoes.trim() || null,
-        status,
-      });
-      return;
-    }
-
-    if (modoNovoLead) {
-      onCriar({
-        leadNovo: { nome: novoLeadNome.trim(), telefone: novoLeadTelefone.trim() },
-        dataHora: dataHoraIso,
-        observacoes: observacoes.trim(),
-      });
-    } else {
-      onCriar({
-        leadId,
-        dataHora: dataHoraIso,
-        observacoes: observacoes.trim(),
-      });
+      if (modoNovoLead) {
+        await onCriar({
+          leadNovo: { nome: novoLeadNome.trim(), telefone: novoLeadTelefone.trim() },
+          dataHora: dataHoraIso,
+          observacoes: observacoes.trim(),
+        });
+      } else {
+        await onCriar({
+          leadId,
+          dataHora: dataHoraIso,
+          observacoes: observacoes.trim(),
+        });
+      }
+    } finally {
+      setSalvando(false);
     }
   }
 
@@ -232,8 +239,8 @@ export function AgendamentoFormDialog({
           <Button variant="outline" onClick={onFechar}>
             Cancelar
           </Button>
-          <Button onClick={handleSalvar} disabled={!valido}>
-            Salvar
+          <Button onClick={handleSalvar} disabled={!valido || salvando}>
+            {salvando ? "Salvando..." : "Salvar"}
           </Button>
         </DialogFooter>
       </DialogContent>

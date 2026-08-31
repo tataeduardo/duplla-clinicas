@@ -30,8 +30,11 @@ agendamentosRouter.get("/", requireAuth, async (req, res, next) => {
     const [anoStr, mesStr] = mes.split("-");
     const ano = Number(anoStr);
     const mesIndice = Number(mesStr) - 1;
-    const inicioMes = new Date(ano, mesIndice, 1);
-    const inicioProximoMes = new Date(ano, mesIndice + 1, 1);
+    const primeiroDiaMes = new Date(ano, mesIndice, 1);
+    const diaSemanaInicio = primeiroDiaMes.getDay();
+    const inicioGrade = new Date(ano, mesIndice, 1 - diaSemanaInicio);
+    const fimGrade = new Date(inicioGrade);
+    fimGrade.setDate(inicioGrade.getDate() + 42);
 
     const linhas = await db
       .select({
@@ -47,8 +50,8 @@ agendamentosRouter.get("/", requireAuth, async (req, res, next) => {
       .where(
         and(
           eq(agendamentos.clinicaId, req.clinicaId),
-          gte(agendamentos.dataHora, inicioMes),
-          lt(agendamentos.dataHora, inicioProximoMes),
+          gte(agendamentos.dataHora, inicioGrade),
+          lt(agendamentos.dataHora, fimGrade),
         ),
       )
       .orderBy(asc(agendamentos.dataHora));
@@ -70,6 +73,12 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
 
     if (!dataHora || typeof dataHora !== "string") {
       res.status(400).json({ error: "Campo 'dataHora' é obrigatório" });
+      return;
+    }
+
+    const dataHoraParsed = new Date(dataHora);
+    if (Number.isNaN(dataHoraParsed.getTime())) {
+      res.status(400).json({ error: "Campo 'dataHora' inválido" });
       return;
     }
 
@@ -111,17 +120,28 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
         return;
       }
 
-      const [leadCriado] = await db
-        .insert(leads)
-        .values({
-          clinicaId: req.clinicaId,
-          nome: nome.trim(),
-          telefone: telefone.trim(),
-          origem: "manual",
-        })
-        .returning({ id: leads.id });
+      const telefoneNormalizado = telefone.trim();
 
-      leadIdFinal = leadCriado.id;
+      const [leadExistentePorTelefone] = await db
+        .select({ id: leads.id })
+        .from(leads)
+        .where(and(eq(leads.clinicaId, req.clinicaId), eq(leads.telefone, telefoneNormalizado)));
+
+      if (leadExistentePorTelefone) {
+        leadIdFinal = leadExistentePorTelefone.id;
+      } else {
+        const [leadCriado] = await db
+          .insert(leads)
+          .values({
+            clinicaId: req.clinicaId,
+            nome: nome.trim(),
+            telefone: telefoneNormalizado,
+            origem: "manual",
+          })
+          .returning({ id: leads.id });
+
+        leadIdFinal = leadCriado.id;
+      }
     }
 
     const [agendamentoCriado] = await db
@@ -129,7 +149,7 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
       .values({
         clinicaId: req.clinicaId,
         leadId: leadIdFinal,
-        dataHora: new Date(dataHora),
+        dataHora: dataHoraParsed,
         observacoes: typeof observacoes === "string" ? observacoes : null,
         status: "confirmado",
       })
@@ -162,7 +182,12 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
         res.status(400).json({ error: "Campo 'dataHora' inválido" });
         return;
       }
-      atualizacoes.dataHora = new Date(dataHora);
+      const dataHoraParsed = new Date(dataHora);
+      if (Number.isNaN(dataHoraParsed.getTime())) {
+        res.status(400).json({ error: "Campo 'dataHora' inválido" });
+        return;
+      }
+      atualizacoes.dataHora = dataHoraParsed;
     }
 
     if (observacoes !== undefined) {
