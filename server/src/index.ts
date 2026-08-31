@@ -3,6 +3,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./routes/auth.js";
+import { leadsRouter } from "./routes/leads.js";
 import { painelRouter } from "./routes/painel.js";
 import { webhookRouter } from "./routes/webhook.js";
 
@@ -22,6 +23,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/auth", authRouter);
 app.use("/painel", painelRouter);
+app.use("/painel/leads", leadsRouter);
 app.use("/webhook", webhookRouter);
 
 app.use(errorHandler);
