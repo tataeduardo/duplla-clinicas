@@ -26,7 +26,7 @@ app.use("/webhook", webhookRouter);
 
 app.use(errorHandler);
 
-const port = Number(process.env.PORT ?? 3000);
+const port = Number(process.env.PORT ?? 3333);
 app.listen(port, () => {
   console.log(`servidor rodando na porta ${port}`);
 });

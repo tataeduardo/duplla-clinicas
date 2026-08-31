@@ -1,3 +1,5 @@
+# Server — duplla-clinicas
+
 ## Autenticação
 
 Login via `POST /auth/login` (`{ email, senha }`), sessão em cookie

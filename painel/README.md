@@ -8,8 +8,9 @@ agente de IA.
 
 Todas as 7 telas do produto (Login, Dashboard, Conversas, Templates,
 Agenda, Base de Conhecimento, Configurações) estão implementadas com
-**dados mockados**; nenhuma integração real com o `/server`, WhatsApp
-ou Google Calendar foi feita ainda.
+**dados mockados**; a autenticação já é integrada de verdade com o
+`/server` (ver seção Autenticação abaixo) — WhatsApp e Google Calendar
+ainda não têm integração real.
 
 A sidebar hoje é binária (completa a partir do breakpoint `md`,
 substituída por menu hambúrguer abaixo dele) — o estado intermediário
@@ -36,8 +37,13 @@ pnpm install
 pnpm dev
 ```
 
-Abra http://localhost:3000 — redireciona para `/login`. Qualquer
-e-mail/senha leva ao `/dashboard` (sem validação real ainda).
+Abra http://localhost:3000 — redireciona para `/login`. O login exige
+e-mail/senha válidos da clínica seedada (ver seção Autenticação).
+
+O backend precisa estar rodando em `:3333` (`cd server && pnpm dev`,
+depois de `pnpm migrate` e `pnpm seed`) para o login funcionar — sem
+ele, o painel sobe normalmente mas o login falha por não conseguir
+alcançar o backend.
 
 ## Checklist de verificação manual
 
@@ -46,7 +52,9 @@ Depois de rodar `pnpm dev`, confira no navegador:
 - [ ] `/login`: hero com efeito de fundo (Meteors) visível, card central
       legível, wordmark "duplla" em Permanent Marker, botão "Entrar" com
       leve glow no hover.
-- [ ] Submeter o formulário de login navega para `/dashboard`.
+- [ ] Submeter o formulário de login com credenciais válidas da clínica
+      seedada navega para `/dashboard`; credenciais inválidas mostram
+      erro e não navegam.
 - [ ] `/dashboard`: 4 cards de resumo, funil de vendas com barras
       decrescentes coloridas do cinza ao magenta.
 - [ ] Clicar no ícone de sol/lua na topbar alterna entre tema claro e

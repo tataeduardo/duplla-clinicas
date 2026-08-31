@@ -23,8 +23,16 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     return;
   }
 
+  let secret: string;
   try {
-    const payload = jwt.verify(token, getJwtSecret()) as SessionPayload;
+    secret = getJwtSecret();
+  } catch (err) {
+    next(err);
+    return;
+  }
+
+  try {
+    const payload = jwt.verify(token, secret) as SessionPayload;
     req.clinicaId = payload.clinicaId;
     next();
   } catch {

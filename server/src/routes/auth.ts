@@ -19,10 +19,12 @@ authRouter.post("/login", async (req, res, next) => {
       return;
     }
 
+    const emailNormalizado = email.trim().toLowerCase();
+
     const [clinica] = await db
       .select({ id: clinicas.id, passwordHash: clinicas.passwordHash })
       .from(clinicas)
-      .where(eq(clinicas.email, email));
+      .where(eq(clinicas.email, emailNormalizado));
 
     if (!clinica || !clinica.passwordHash) {
       res.status(401).json({ error: "E-mail ou senha inválidos" });
@@ -50,6 +52,11 @@ authRouter.post("/login", async (req, res, next) => {
 });
 
 authRouter.post("/logout", (_req, res) => {
-  res.clearCookie(SESSION_COOKIE_NAME);
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
   res.json({ ok: true });
 });

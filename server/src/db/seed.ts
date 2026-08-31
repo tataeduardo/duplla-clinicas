@@ -8,6 +8,10 @@ const EMAIL_DEV = "dona@clinicasorriso.com.br";
 const SENHA_DEV = "duplla123";
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("O script de seed não deve rodar em produção.");
+  }
+
   const passwordHash = await bcrypt.hash(SENHA_DEV, 10);
 
   const [existente] = await db

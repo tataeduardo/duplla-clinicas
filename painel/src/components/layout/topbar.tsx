@@ -17,14 +17,23 @@ export function Topbar() {
 
   useEffect(() => {
     fetch("/api/painel/me")
-      .then((resposta) => (resposta.ok ? resposta.json() : null))
+      .then((resposta) => {
+        if (resposta.status === 401) {
+          router.push("/login");
+          return null;
+        }
+        return resposta.ok ? resposta.json() : null;
+      })
       .then(setClinica)
       .catch(() => setClinica(null));
-  }, []);
+  }, [router]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/login");
+    }
   }
 
   return (
