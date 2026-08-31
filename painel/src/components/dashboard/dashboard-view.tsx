@@ -7,12 +7,8 @@ import { ConversasDestaqueCard } from "./conversas-destaque-card";
 import { MetricPill } from "./metric-pill";
 import { SalesFunnel } from "./sales-funnel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  fetchDashboardData,
-  getMetric,
-  SessaoExpiradaError,
-  type DashboardData,
-} from "@/lib/api/dashboard";
+import { fetchDashboardData, getMetric, type DashboardData } from "@/lib/api/dashboard";
+import { SessaoExpiradaError } from "@/lib/api/sessao";
 
 export function DashboardView() {
   const router = useRouter();

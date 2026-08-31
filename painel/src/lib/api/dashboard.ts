@@ -1,3 +1,5 @@
+import { SessaoExpiradaError } from "./sessao";
+
 export type SummaryMetricIcon = "conversas" | "agendamentos" | "leads" | "conversao";
 
 export interface SummaryMetric {
@@ -26,8 +28,6 @@ export interface DashboardData {
   funil: FunnelStage[];
   agendamentosSemana: AgendamentosDia[];
 }
-
-export class SessaoExpiradaError extends Error {}
 
 export async function fetchDashboardData(): Promise<DashboardData> {
   const resposta = await fetch("/api/painel/dashboard");
