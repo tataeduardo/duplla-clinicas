@@ -5,6 +5,8 @@ export const clinicas = pgTable("clinicas", {
   nome: text("nome").notNull(),
   tipo: text("tipo"),
   telefoneWhatsapp: text("telefone_whatsapp").unique(),
+  email: text("email").unique(),
+  passwordHash: text("password_hash"),
   promptCustomizado: text("prompt_customizado"),
   horarioFuncionamento: jsonb("horario_funcionamento"),
   ativo: boolean("ativo").notNull().default(true),
