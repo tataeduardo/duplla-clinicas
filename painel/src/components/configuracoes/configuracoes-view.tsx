@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { HorarioDiaRow } from "./horario-dia-row";
+import { ProfissionaisCard } from "./profissionais-card";
 import {
   CONFIGURACOES_INICIAIS,
   type ConfiguracoesClinica,
@@ -160,6 +161,8 @@ export function ConfiguracoesView() {
           </div>
         </CardContent>
       </Card>
+
+      <ProfissionaisCard />
 
       <Card>
         <CardHeader>
