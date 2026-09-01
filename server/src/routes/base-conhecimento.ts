@@ -34,7 +34,7 @@ baseConhecimentoRouter.get("/", requireAuth, async (req, res, next) => {
         .orderBy(asc(baseConhecimento.titulo)),
     );
 
-    res.json(linhas);
+    res.json(linhas.map((linha) => ({ ...linha, tags: linha.tags ?? [] })));
   } catch (err) {
     next(err);
   }
