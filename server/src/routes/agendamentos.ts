@@ -91,13 +91,16 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
       return;
     }
 
-    await withClinicaContext(clinicaId, async (tx) => {
+    type ResultadoPost =
+      | { tipo: "erro"; status: number; corpo: { error: string } }
+      | { tipo: "sucesso"; id: string };
+
+    const resultado = await withClinicaContext(clinicaId, async (tx): Promise<ResultadoPost> => {
       let leadIdFinal: string;
 
       if (leadId) {
         if (typeof leadId !== "string") {
-          res.status(400).json({ error: "Campo 'leadId' inválido" });
-          return;
+          return { tipo: "erro", status: 400, corpo: { error: "Campo 'leadId' inválido" } };
         }
 
         const [leadExistente] = await tx
@@ -106,8 +109,7 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
           .where(and(eq(leads.id, leadId), eq(leads.clinicaId, clinicaId)));
 
         if (!leadExistente) {
-          res.status(404).json({ error: "Lead não encontrado" });
-          return;
+          return { tipo: "erro", status: 404, corpo: { error: "Lead não encontrado" } };
         }
 
         leadIdFinal = leadExistente.id;
@@ -121,8 +123,11 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
           typeof telefone !== "string" ||
           !telefone.trim()
         ) {
-          res.status(400).json({ error: "'leadNovo' precisa de 'nome' e 'telefone'" });
-          return;
+          return {
+            tipo: "erro",
+            status: 400,
+            corpo: { error: "'leadNovo' precisa de 'nome' e 'telefone'" },
+          };
         }
 
         const telefoneNormalizado = telefone.trim();
@@ -160,8 +165,15 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
         })
         .returning({ id: agendamentos.id });
 
-      res.status(201).json({ id: agendamentoCriado.id });
+      return { tipo: "sucesso", id: agendamentoCriado.id };
     });
+
+    if (resultado.tipo === "erro") {
+      res.status(resultado.status).json(resultado.corpo);
+      return;
+    }
+
+    res.status(201).json({ id: resultado.id });
   } catch (err) {
     next(err);
   }
@@ -218,20 +230,22 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
       return;
     }
 
-    await withClinicaContext(clinicaId, async (tx) => {
-      const [agendamentoAtualizado] = await tx
+    const agendamentoAtualizado = await withClinicaContext(clinicaId, async (tx) => {
+      const [linha] = await tx
         .update(agendamentos)
         .set(atualizacoes)
         .where(and(eq(agendamentos.id, id), eq(agendamentos.clinicaId, clinicaId)))
         .returning({ id: agendamentos.id });
 
-      if (!agendamentoAtualizado) {
-        res.status(404).json({ error: "Agendamento não encontrado" });
-        return;
-      }
-
-      res.json({ id: agendamentoAtualizado.id });
+      return linha ?? null;
     });
+
+    if (!agendamentoAtualizado) {
+      res.status(404).json({ error: "Agendamento não encontrado" });
+      return;
+    }
+
+    res.json({ id: agendamentoAtualizado.id });
   } catch (err) {
     next(err);
   }

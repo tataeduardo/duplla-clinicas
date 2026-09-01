@@ -34,6 +34,16 @@ a role restrita, o que faz `pnpm seed` funcionar como um teste real de
 que o RLS está corretamente configurado — se a policy estivesse
 errada, o seed falharia na hora.
 
+Se uma tabela nova precisar do mesmo isolamento por clínica no futuro,
+são necessários 3 passos na migration que a criar — esquecer o (a)
+falha alto e na hora ("permission denied"), mas esquecer (b) ou (c)
+deixa a tabela silenciosamente fora da proteção de RLS:
+
+1. `GRANT SELECT, INSERT, UPDATE, DELETE ON <tabela> TO duplla_app;`
+2. `ALTER TABLE <tabela> ENABLE ROW LEVEL SECURITY;` e
+   `ALTER TABLE <tabela> FORCE ROW LEVEL SECURITY;`
+3. `CREATE POLICY tenant_isolation ON <tabela> USING (clinica_id = current_setting('app.clinica_id', true)::uuid);`
+
 ## Componentes
 
 - **`/server`** — API Express/TypeScript. Recebe webhooks do WhatsApp,

@@ -59,26 +59,51 @@ mas só é usado por `pnpm migrate`.
 
 A senha padrão da role (`duplla_app_dev_password`, definida na própria
 migration) é um valor de desenvolvimento — troque antes de qualquer
-ambiente real, assim como o `JWT_SECRET`.
+ambiente real. Diferente do `JWT_SECRET` (que é só uma variável de
+ambiente lida em runtime), a senha da role já foi gravada no banco
+pela migration, então trocar exige rodar um comando SQL como
+superusuário (via `DATABASE_URL`) além de atualizar `APP_DATABASE_URL`:
+
+```sql
+ALTER ROLE duplla_app WITH PASSWORD 'nova-senha-forte-aqui';
+```
+
+Depois de rodar isso, atualize `APP_DATABASE_URL` no `.env` do
+ambiente real para usar a nova senha.
 
 ### Verificar o RLS
 
 1. Rode `pnpm migrate` (aplica também a nova migration `0003_rls_role.sql`).
 2. Defina `APP_DATABASE_URL` no seu `.env` (veja `.env.example`).
 3. Rode `pnpm seed` — deve funcionar normalmente. Se a policy estiver
-   mal configurada, o seed falha aqui.
+   mal configurada, o seed falha aqui. **Atenção:** essa checagem só é
+   significativa num banco onde a clínica de dev ainda não tem leads
+   (banco recém-criado, ou depois de um
+   `TRUNCATE leads, conversas, agendamentos CASCADE;` rodado como
+   superusuário) — o seed é idempotente e pula a inserção de dados de
+   negócio se a clínica já tiver pelo menos 1 lead, então rodar
+   `pnpm seed` de novo num banco já semeado não testa nada sobre o RLS.
 4. Suba o backend e o painel, faça login, confirme que Dashboard e
    Agenda continuam mostrando os dados certos.
-5. Teste negativo de isolamento: conecte via `psql` como `duplla_app`
+5. Teste de isolamento (positivo e negativo): conecte via `psql` como
+   `duplla_app`
    (`psql "postgres://duplla_app:duplla_app_dev_password@localhost:5432/duplla_clinicas"`)
-   e rode:
+   e rode, TUDO dentro da mesma transação (o `set_config(..., true)` só
+   vale enquanto ela estiver aberta — testar em instruções separadas no
+   modo autocommit do psql sempre dá zero linhas e não prova nada):
    ```sql
+   BEGIN;
+   SELECT set_config('app.clinica_id', '<uuid real da clínica de dev>', true);
+   SELECT count(*) FROM leads;   -- deve ser > 0 (prova que o RLS deixa passar a clínica certa)
    SELECT set_config('app.clinica_id', '00000000-0000-0000-0000-000000000000', true);
-   SELECT * FROM leads;
+   SELECT count(*) FROM leads;   -- deve ser 0 (prova o isolamento)
+   ROLLBACK;
    ```
-   Deve retornar zero linhas, mesmo que existam leads no banco — prova
-   de que o isolamento depende do RLS, não só da disciplina de sempre
-   incluir `WHERE clinica_id = ?`.
+   O `<uuid real da clínica de dev>` é o `id` da clínica criada pelo
+   seed (`SELECT id FROM clinicas WHERE email = 'dona@clinicasorriso.com.br';`,
+   rodando como o usuário superusuário via `DATABASE_URL`, já que
+   `clinicas` não tem RLS). O `ROLLBACK` no final é só para não deixar
+   a sessão pendurada — nenhuma escrita foi feita.
 
 ### Variáveis de ambiente
 
