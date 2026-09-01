@@ -6,7 +6,7 @@ import { requireAuth } from "../middleware/require-auth.js";
 
 export const profissionaisRouter = Router();
 
-const REGEX_HORA = /^\d{2}:\d{2}(:\d{2})?$/;
+const REGEX_HORA = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 interface BlocoDisponibilidade {
   diaSemana: number;
@@ -33,6 +33,7 @@ function validarDisponibilidade(valor: unknown): BlocoDisponibilidade[] | null {
     }
     if (typeof horaInicio !== "string" || !REGEX_HORA.test(horaInicio)) return null;
     if (typeof horaFim !== "string" || !REGEX_HORA.test(horaFim)) return null;
+    if (horaFim <= horaInicio) return null;
 
     blocos.push({ diaSemana, horaInicio, horaFim });
   }
@@ -201,13 +202,21 @@ profissionaisRouter.patch("/:id", requireAuth, async (req, res, next) => {
       if (!existente) return null;
 
       if (Object.keys(atualizacoes).length > 0) {
-        await tx.update(profissionais).set(atualizacoes).where(eq(profissionais.id, id));
+        await tx
+          .update(profissionais)
+          .set(atualizacoes)
+          .where(and(eq(profissionais.id, id), eq(profissionais.clinicaId, clinicaId)));
       }
 
       if (blocos !== null) {
         await tx
           .delete(profissionalDisponibilidade)
-          .where(eq(profissionalDisponibilidade.profissionalId, id));
+          .where(
+            and(
+              eq(profissionalDisponibilidade.profissionalId, id),
+              eq(profissionalDisponibilidade.clinicaId, clinicaId),
+            ),
+          );
 
         if (blocos.length > 0) {
           await tx.insert(profissionalDisponibilidade).values(

@@ -127,7 +127,9 @@ export function ProfissionalFormDialog({
   const valido =
     nome.trim().length > 0 &&
     especialidade.trim().length > 0 &&
-    blocos.every((bloco) => bloco.horaInicio && bloco.horaFim);
+    blocos.every(
+      (bloco) => bloco.horaInicio && bloco.horaFim && bloco.horaFim > bloco.horaInicio,
+    );
 
   return (
     <Dialog open={aberto} onOpenChange={(valor) => !valor && onFechar()}>
