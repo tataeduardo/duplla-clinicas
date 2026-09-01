@@ -48,6 +48,38 @@ remover a linha).
    (`SELECT status FROM agendamentos WHERE id = '...'`), que a linha
    continua existindo com `status = 'cancelado'` — não foi removida.
 
+### RLS (Row Level Security) ativo
+
+A partir da migration `0003_rls_role.sql`, a aplicação conecta ao
+Postgres como a role restrita `duplla_app` (via `APP_DATABASE_URL`),
+sem privilégio de superusuário — o isolamento entre clínicas passa a
+ser garantido também pelo banco, não só pelo filtro `WHERE clinica_id
+= ?` em cada query. `DATABASE_URL` (superusuário) continua existindo,
+mas só é usado por `pnpm migrate`.
+
+A senha padrão da role (`duplla_app_dev_password`, definida na própria
+migration) é um valor de desenvolvimento — troque antes de qualquer
+ambiente real, assim como o `JWT_SECRET`.
+
+### Verificar o RLS
+
+1. Rode `pnpm migrate` (aplica também a nova migration `0003_rls_role.sql`).
+2. Defina `APP_DATABASE_URL` no seu `.env` (veja `.env.example`).
+3. Rode `pnpm seed` — deve funcionar normalmente. Se a policy estiver
+   mal configurada, o seed falha aqui.
+4. Suba o backend e o painel, faça login, confirme que Dashboard e
+   Agenda continuam mostrando os dados certos.
+5. Teste negativo de isolamento: conecte via `psql` como `duplla_app`
+   (`psql "postgres://duplla_app:duplla_app_dev_password@localhost:5432/duplla_clinicas"`)
+   e rode:
+   ```sql
+   SELECT set_config('app.clinica_id', '00000000-0000-0000-0000-000000000000', true);
+   SELECT * FROM leads;
+   ```
+   Deve retornar zero linhas, mesmo que existam leads no banco — prova
+   de que o isolamento depende do RLS, não só da disciplina de sempre
+   incluir `WHERE clinica_id = ?`.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um

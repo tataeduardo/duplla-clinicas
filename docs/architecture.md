@@ -12,31 +12,27 @@ Shared schema: todas as tabelas dependentes (`base_conhecimento`, `leads`,
 `conversas`, `agendamentos`) carregam uma coluna `clinica_id` (FK para
 `clinicas.id`).
 
-Hoje a única proteção ativa é o filtro explícito por `clinica_id` em toda
-query da aplicação. As migrations (`db/migrations/0001_init.sql`) já criam
-policies de Row Level Security com `FORCE ROW LEVEL SECURITY` sobre as 4
-tabelas dependentes, checando a variável de sessão `app.clinica_id` — mas
-essa camada ainda **não está em vigor**: nada no código executa
-`SET app.clinica_id`, e a aplicação conecta ao Postgres como o superusuário
-criado pela imagem oficial (`POSTGRES_USER`), que sempre ignora RLS mesmo
-com `FORCE ROW LEVEL SECURITY`. Ou seja, as policies existem no schema mas
-hoje são uma casca SQL inerte.
+O isolamento entre clínicas tem duas camadas: o filtro explícito por
+`clinica_id` em toda query da aplicação, e Row Level Security no
+Postgres (`db/migrations/0001_init.sql`, com `FORCE ROW LEVEL SECURITY`
+sobre as 4 tabelas dependentes) como segunda linha de defesa.
 
-Isso não é um problema ativo agora porque nenhuma rota do scaffold consulta
-ainda `leads`, `conversas`, `agendamentos` ou `base_conhecimento` — essa
-lógica de negócio está fora do escopo desta etapa. Mas antes de qualquer
-código de negócio real (lógica do agente) passar a ler/escrever nessas
-tabelas, é preciso:
+A partir de `db/migrations/0003_rls_role.sql`, essa segunda camada está
+ativa: a aplicação conecta ao Postgres como a role `duplla_app` (sem
+privilégio de superusuário, sem `BYPASSRLS`), definida via
+`APP_DATABASE_URL`. Cada requisição autenticada que consulta as
+tabelas protegidas roda dentro de `withClinicaContext`
+(`server/src/db/tenant-context.ts`), que abre uma transação e executa
+`SELECT set_config('app.clinica_id', '<uuid>', true)` antes de
+qualquer query — usando `set_config` em vez de `SET LOCAL` diretamente
+porque `SET` não aceita parâmetro (`$1`) na sintaxe do Postgres. O
+`DATABASE_URL` (superusuário) continua existindo, mas passa a ser
+usado apenas por `server/src/db/migrate.ts`, para aplicar migrations.
 
-1. Criar uma role de aplicação no Postgres sem privilégio de superusuário
-   (a conexão atual usa o superusuário, que ignora RLS por definição).
-2. Fazer o código rodar cada requisição numa transação que executa
-   `SET LOCAL app.clinica_id = '<uuid>'` antes de qualquer query nas tabelas
-   dependentes, usando a role de aplicação.
-
-Sem isso, o isolamento entre clínicas depende inteiramente da disciplina de
-sempre incluir `WHERE clinica_id = ?` manualmente em cada query — sem uma
-segunda linha de defesa no banco.
+`server/src/db/seed.ts` também roda a inserção de dados de negócio sob
+a role restrita, o que faz `pnpm seed` funcionar como um teste real de
+que o RLS está corretamente configurado — se a policy estivesse
+errada, o seed falharia na hora.
 
 ## Componentes
 
