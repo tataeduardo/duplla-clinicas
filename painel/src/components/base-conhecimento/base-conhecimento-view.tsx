@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,15 +9,39 @@ import { ItemConhecimentoCard } from "./item-conhecimento-card";
 import { ItemConhecimentoFormDialog } from "./item-conhecimento-form-dialog";
 import { ExcluirItemAlertDialog } from "./excluir-item-alert-dialog";
 import {
-  ITENS_CONHECIMENTO_INICIAIS,
+  atualizarItemConhecimento,
+  criarItemConhecimento,
+  excluirItemConhecimento,
+  fetchItensConhecimento,
   type ItemConhecimento,
-} from "@/lib/mock-data/base-conhecimento";
+  type SalvarItemConhecimentoPayload,
+} from "@/lib/api/base-conhecimento";
+import { SessaoExpiradaError } from "@/lib/api/sessao";
 
 export function BaseConhecimentoView() {
-  const [itens, setItens] = useState(ITENS_CONHECIMENTO_INICIAIS);
+  const router = useRouter();
+  const [itens, setItens] = useState<ItemConhecimento[] | null>(null);
+  const [erro, setErro] = useState(false);
   const [dialogAberto, setDialogAberto] = useState(false);
   const [itemEditando, setItemEditando] = useState<ItemConhecimento | null>(null);
   const [itemExcluindo, setItemExcluindo] = useState<ItemConhecimento | null>(null);
+
+  const carregarItens = useCallback(() => {
+    setErro(false);
+    fetchItensConhecimento()
+      .then(setItens)
+      .catch((err) => {
+        if (err instanceof SessaoExpiradaError) {
+          router.push("/login");
+          return;
+        }
+        setErro(true);
+      });
+  }, [router]);
+
+  useEffect(() => {
+    carregarItens();
+  }, [carregarItens]);
 
   function handleNovoItem() {
     setItemEditando(null);
@@ -28,25 +53,43 @@ export function BaseConhecimentoView() {
     setDialogAberto(true);
   }
 
-  function handleSalvar(dados: { titulo: string; conteudo: string; tags: string[] }) {
-    if (itemEditando) {
-      setItens((atual) =>
-        atual.map((item) => (item.id === itemEditando.id ? { ...item, ...dados } : item)),
+  async function handleSalvar(dados: SalvarItemConhecimentoPayload) {
+    try {
+      if (itemEditando) {
+        await atualizarItemConhecimento(itemEditando.id, dados);
+        toast.success("Item atualizado");
+      } else {
+        await criarItemConhecimento(dados);
+        toast.success("Item adicionado");
+      }
+      setDialogAberto(false);
+      setItemEditando(null);
+      carregarItens();
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error(
+        itemEditando ? "Não foi possível atualizar o item" : "Não foi possível criar o item",
       );
-      toast.success("Item atualizado");
-    } else {
-      setItens((atual) => [...atual, { id: crypto.randomUUID(), ...dados }]);
-      toast.success("Item adicionado");
     }
-    setDialogAberto(false);
-    setItemEditando(null);
   }
 
-  function handleConfirmarExclusao() {
+  async function handleConfirmarExclusao() {
     if (!itemExcluindo) return;
-    setItens((atual) => atual.filter((item) => item.id !== itemExcluindo.id));
-    toast.success("Item excluído");
-    setItemExcluindo(null);
+    try {
+      await excluirItemConhecimento(itemExcluindo.id);
+      toast.success("Item excluído");
+      setItemExcluindo(null);
+      carregarItens();
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error("Não foi possível excluir o item");
+    }
   }
 
   return (
@@ -64,16 +107,26 @@ export function BaseConhecimentoView() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {itens.map((item) => (
-          <ItemConhecimentoCard
-            key={item.id}
-            item={item}
-            onEditar={() => handleEditarItem(item)}
-            onExcluir={() => setItemExcluindo(item)}
-          />
-        ))}
-      </div>
+      {erro ? (
+        <div className="flex h-64 items-center justify-center rounded-lg border bg-background text-sm text-muted-foreground">
+          Não foi possível carregar a base de conhecimento.
+        </div>
+      ) : !itens ? (
+        <div className="flex h-64 items-center justify-center rounded-lg border bg-background text-sm text-muted-foreground">
+          Carregando...
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {itens.map((item) => (
+            <ItemConhecimentoCard
+              key={item.id}
+              item={item}
+              onEditar={() => handleEditarItem(item)}
+              onExcluir={() => setItemExcluindo(item)}
+            />
+          ))}
+        </div>
+      )}
 
       <ItemConhecimentoFormDialog
         aberto={dialogAberto}
