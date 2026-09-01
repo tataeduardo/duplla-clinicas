@@ -127,6 +127,31 @@ conceito de status/soft-delete nessa tabela.
    foi removida de verdade (diferente da Agenda, aqui não sobra
    nenhuma linha marcada como excluída).
 
+### Profissionais e especialidades
+
+A tela Configurações do painel agora tem uma seção de cadastro de
+profissionais com dados reais: `GET/POST/PATCH /painel/profissionais`
+listam, criam e atualizam profissionais (nome, especialidade, e
+blocos de disponibilidade semanal — um profissional pode ter vários
+blocos no mesmo dia). "Excluir" um profissional marca `ativo = false`
+em vez de remover o cadastro — o restante da tela Configurações
+continua mockado por enquanto.
+
+### Verificar o cadastro de profissionais
+
+1. Com o Postgres, o backend e o painel já rodando e login feito,
+   abra Configurações e localize a seção "Profissionais".
+2. Crie um profissional com pelo menos dois blocos de horário no
+   mesmo dia da semana (ex.: terça de manhã e terça à noite) e
+   confirme que ambos aparecem no resumo da lista depois de salvar.
+3. Edite o profissional (mude nome, especialidade e os horários) e
+   confirme que a mudança aparece na lista.
+4. Desative o profissional e confirme que o badge muda para
+   "Inativo"; reative e confirme que volta para "Ativo".
+5. Confirme direto no banco
+   (`SELECT * FROM profissionais; SELECT * FROM profissional_disponibilidade;`)
+   que os dados batem com o que foi feito na tela.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um
