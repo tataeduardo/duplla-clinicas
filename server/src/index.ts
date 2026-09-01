@@ -7,6 +7,7 @@ import { authRouter } from "./routes/auth.js";
 import { baseConhecimentoRouter } from "./routes/base-conhecimento.js";
 import { leadsRouter } from "./routes/leads.js";
 import { painelRouter } from "./routes/painel.js";
+import { profissionaisRouter } from "./routes/profissionais.js";
 import { webhookRouter } from "./routes/webhook.js";
 
 const app = express();
@@ -28,6 +29,7 @@ app.use("/painel", painelRouter);
 app.use("/painel/leads", leadsRouter);
 app.use("/painel/agendamentos", agendamentosRouter);
 app.use("/painel/base-conhecimento", baseConhecimentoRouter);
+app.use("/painel/profissionais", profissionaisRouter);
 app.use("/webhook", webhookRouter);
 
 app.use(errorHandler);
