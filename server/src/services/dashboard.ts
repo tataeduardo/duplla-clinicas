@@ -1,5 +1,5 @@
 import { and, eq, gte, lt, sql } from "drizzle-orm";
-import { db } from "../db/client.js";
+import type { Tx } from "../db/tenant-context.js";
 import { agendamentos, conversas, leads } from "../db/schema.js";
 
 export interface Tendencia {
@@ -39,8 +39,13 @@ function calcularTendencia(atual: number, anterior: number): Tendencia {
   return { direction: deltaPercentual >= 0 ? "up" : "down", delta: Math.abs(deltaPercentual) };
 }
 
-async function contarConversasAtivas(clinicaId: string, desde: Date, ate: Date): Promise<number> {
-  const [{ total }] = await db
+async function contarConversasAtivas(
+  tx: Tx,
+  clinicaId: string,
+  desde: Date,
+  ate: Date,
+): Promise<number> {
+  const [{ total }] = await tx
     .select({ total: sql<number>`count(distinct ${conversas.leadId})` })
     .from(conversas)
     .where(
@@ -53,13 +58,13 @@ async function contarConversasAtivas(clinicaId: string, desde: Date, ate: Date):
   return Number(total);
 }
 
-async function contarAgendamentosNoDia(clinicaId: string, dia: Date): Promise<number> {
+async function contarAgendamentosNoDia(tx: Tx, clinicaId: string, dia: Date): Promise<number> {
   const inicioDia = new Date(dia);
   inicioDia.setHours(0, 0, 0, 0);
   const fimDia = new Date(inicioDia);
   fimDia.setDate(fimDia.getDate() + 1);
 
-  const [{ total }] = await db
+  const [{ total }] = await tx
     .select({ total: sql<number>`count(*)` })
     .from(agendamentos)
     .where(
@@ -72,21 +77,31 @@ async function contarAgendamentosNoDia(clinicaId: string, dia: Date): Promise<nu
   return Number(total);
 }
 
-async function contarNovosLeads(clinicaId: string, desde: Date, ate: Date): Promise<number> {
-  const [{ total }] = await db
+async function contarNovosLeads(
+  tx: Tx,
+  clinicaId: string,
+  desde: Date,
+  ate: Date,
+): Promise<number> {
+  const [{ total }] = await tx
     .select({ total: sql<number>`count(*)` })
     .from(leads)
     .where(and(eq(leads.clinicaId, clinicaId), gte(leads.createdAt, desde), lt(leads.createdAt, ate)));
   return Number(total);
 }
 
-async function calcularTaxaConversao(clinicaId: string, desde: Date, ate: Date): Promise<number> {
-  const [{ total }] = await db
+async function calcularTaxaConversao(
+  tx: Tx,
+  clinicaId: string,
+  desde: Date,
+  ate: Date,
+): Promise<number> {
+  const [{ total }] = await tx
     .select({ total: sql<number>`count(*)` })
     .from(leads)
     .where(and(eq(leads.clinicaId, clinicaId), gte(leads.createdAt, desde), lt(leads.createdAt, ate)));
 
-  const [{ convertidos }] = await db
+  const [{ convertidos }] = await tx
     .select({ convertidos: sql<number>`count(*)` })
     .from(leads)
     .where(
@@ -102,23 +117,23 @@ async function calcularTaxaConversao(clinicaId: string, desde: Date, ate: Date):
   return Math.round((Number(convertidos) / Number(total)) * 100);
 }
 
-async function montarFunil(clinicaId: string): Promise<FunnelStageDTO[]> {
-  const [{ totalLeads }] = await db
+async function montarFunil(tx: Tx, clinicaId: string): Promise<FunnelStageDTO[]> {
+  const [{ totalLeads }] = await tx
     .select({ totalLeads: sql<number>`count(*)` })
     .from(leads)
     .where(eq(leads.clinicaId, clinicaId));
 
-  const [{ qualificados }] = await db
+  const [{ qualificados }] = await tx
     .select({ qualificados: sql<number>`count(*)` })
     .from(leads)
     .where(and(eq(leads.clinicaId, clinicaId), sql`${leads.status} IN ('qualificado', 'convertido')`));
 
-  const [{ agendados }] = await db
+  const [{ agendados }] = await tx
     .select({ agendados: sql<number>`count(distinct ${agendamentos.leadId})` })
     .from(agendamentos)
     .where(eq(agendamentos.clinicaId, clinicaId));
 
-  const [{ atendidos }] = await db
+  const [{ atendidos }] = await tx
     .select({ atendidos: sql<number>`count(distinct ${agendamentos.leadId})` })
     .from(agendamentos)
     .where(and(eq(agendamentos.clinicaId, clinicaId), eq(agendamentos.status, "concluido")));
@@ -131,7 +146,7 @@ async function montarFunil(clinicaId: string): Promise<FunnelStageDTO[]> {
   ];
 }
 
-async function montarAgendamentosSemana(clinicaId: string): Promise<AgendamentosDiaDTO[]> {
+async function montarAgendamentosSemana(tx: Tx, clinicaId: string): Promise<AgendamentosDiaDTO[]> {
   const hoje = new Date();
   const diaSemana = hoje.getDay();
   const deslocamentoSegunda = diaSemana === 0 ? -6 : 1 - diaSemana;
@@ -142,7 +157,7 @@ async function montarAgendamentosSemana(clinicaId: string): Promise<Agendamentos
   const domingoSeguinte = new Date(segunda);
   domingoSeguinte.setDate(domingoSeguinte.getDate() + 7);
 
-  const linhas = await db
+  const linhas = await tx
     .select({ dataHora: agendamentos.dataHora })
     .from(agendamentos)
     .where(
@@ -166,7 +181,7 @@ async function montarAgendamentosSemana(clinicaId: string): Promise<Agendamentos
   return LABELS.map((dia, indice) => ({ dia, quantidade: contagemPorDia[indice] }));
 }
 
-export async function getDashboardData(clinicaId: string): Promise<DashboardData> {
+export async function getDashboardData(tx: Tx, clinicaId: string): Promise<DashboardData> {
   const agora = new Date();
   const h24Atras = new Date(agora.getTime() - 24 * 60 * 60 * 1000);
   const h48Atras = new Date(agora.getTime() - 48 * 60 * 60 * 1000);
@@ -187,16 +202,16 @@ export async function getDashboardData(clinicaId: string): Promise<DashboardData
     funil,
     agendamentosSemana,
   ] = await Promise.all([
-    contarConversasAtivas(clinicaId, h24Atras, agora),
-    contarConversasAtivas(clinicaId, h48Atras, h24Atras),
-    contarAgendamentosNoDia(clinicaId, agora),
-    contarAgendamentosNoDia(clinicaId, ontem),
-    contarNovosLeads(clinicaId, h24Atras, agora),
-    contarNovosLeads(clinicaId, h48Atras, h24Atras),
-    calcularTaxaConversao(clinicaId, seteDiasAtras, agora),
-    calcularTaxaConversao(clinicaId, quatorzeDiasAtras, seteDiasAtras),
-    montarFunil(clinicaId),
-    montarAgendamentosSemana(clinicaId),
+    contarConversasAtivas(tx, clinicaId, h24Atras, agora),
+    contarConversasAtivas(tx, clinicaId, h48Atras, h24Atras),
+    contarAgendamentosNoDia(tx, clinicaId, agora),
+    contarAgendamentosNoDia(tx, clinicaId, ontem),
+    contarNovosLeads(tx, clinicaId, h24Atras, agora),
+    contarNovosLeads(tx, clinicaId, h48Atras, h24Atras),
+    calcularTaxaConversao(tx, clinicaId, seteDiasAtras, agora),
+    calcularTaxaConversao(tx, clinicaId, quatorzeDiasAtras, seteDiasAtras),
+    montarFunil(tx, clinicaId),
+    montarAgendamentosSemana(tx, clinicaId),
   ]);
 
   const metricas: SummaryMetricDTO[] = [

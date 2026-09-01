@@ -2,6 +2,7 @@ import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { clinicas } from "../db/schema.js";
+import { withClinicaContext } from "../db/tenant-context.js";
 import { requireAuth } from "../middleware/require-auth.js";
 import { getDashboardData } from "../services/dashboard.js";
 
@@ -36,8 +37,9 @@ painelRouter.get("/dashboard", requireAuth, async (req, res, next) => {
       res.status(401).json({ error: "Não autenticado" });
       return;
     }
+    const clinicaId = req.clinicaId;
 
-    const dados = await getDashboardData(req.clinicaId);
+    const dados = await withClinicaContext(clinicaId, (tx) => getDashboardData(tx, clinicaId));
     res.json(dados);
   } catch (err) {
     next(err);
