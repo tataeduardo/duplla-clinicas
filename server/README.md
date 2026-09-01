@@ -105,6 +105,28 @@ ambiente real para usar a nova senha.
    `clinicas` não tem RLS). O `ROLLBACK` no final é só para não deixar
    a sessão pendurada — nenhuma escrita foi feita.
 
+### Base de Conhecimento com dados reais
+
+A tela de Base de Conhecimento do painel agora usa dados reais:
+`GET/POST/PATCH/DELETE /painel/base-conhecimento` listam, criam,
+atualizam e excluem itens (título, conteúdo, tags). Diferente da
+Agenda, a exclusão aqui é definitiva (`DELETE` de verdade) — não há
+conceito de status/soft-delete nessa tabela.
+
+### Verificar a Base de Conhecimento com dados reais
+
+1. Com o Postgres, o backend e o painel já rodando (mesmos passos das
+   checklists anteriores) e login feito, abra a tela Base de
+   Conhecimento.
+2. Crie um item novo (título, conteúdo, tags) e confirme que aparece
+   na lista depois de salvar.
+3. Edite o item (mude título, conteúdo e tags) e confirme que a
+   mudança aparece na lista.
+4. Exclua o item e confirme, direto no banco
+   (`SELECT * FROM base_conhecimento WHERE id = '...'`), que a linha
+   foi removida de verdade (diferente da Agenda, aqui não sobra
+   nenhuma linha marcada como excluída).
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um
