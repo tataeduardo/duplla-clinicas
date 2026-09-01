@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
-import { db } from "../db/client.js";
 import { agendamentos, leads } from "../db/schema.js";
+import { withClinicaContext } from "../db/tenant-context.js";
 import { requireAuth } from "../middleware/require-auth.js";
 
 export const agendamentosRouter = Router();
@@ -20,6 +20,7 @@ agendamentosRouter.get("/", requireAuth, async (req, res, next) => {
       res.status(401).json({ error: "Não autenticado" });
       return;
     }
+    const clinicaId = req.clinicaId;
 
     const mes = req.query.mes;
     if (typeof mes !== "string" || !REGEX_MES.test(mes)) {
@@ -36,25 +37,27 @@ agendamentosRouter.get("/", requireAuth, async (req, res, next) => {
     const fimGrade = new Date(inicioGrade);
     fimGrade.setDate(inicioGrade.getDate() + 42);
 
-    const linhas = await db
-      .select({
-        id: agendamentos.id,
-        leadId: agendamentos.leadId,
-        leadNome: leads.nome,
-        observacoes: agendamentos.observacoes,
-        dataHora: agendamentos.dataHora,
-        status: agendamentos.status,
-      })
-      .from(agendamentos)
-      .innerJoin(leads, eq(agendamentos.leadId, leads.id))
-      .where(
-        and(
-          eq(agendamentos.clinicaId, req.clinicaId),
-          gte(agendamentos.dataHora, inicioGrade),
-          lt(agendamentos.dataHora, fimGrade),
-        ),
-      )
-      .orderBy(asc(agendamentos.dataHora));
+    const linhas = await withClinicaContext(clinicaId, (tx) =>
+      tx
+        .select({
+          id: agendamentos.id,
+          leadId: agendamentos.leadId,
+          leadNome: leads.nome,
+          observacoes: agendamentos.observacoes,
+          dataHora: agendamentos.dataHora,
+          status: agendamentos.status,
+        })
+        .from(agendamentos)
+        .innerJoin(leads, eq(agendamentos.leadId, leads.id))
+        .where(
+          and(
+            eq(agendamentos.clinicaId, clinicaId),
+            gte(agendamentos.dataHora, inicioGrade),
+            lt(agendamentos.dataHora, fimGrade),
+          ),
+        )
+        .orderBy(asc(agendamentos.dataHora)),
+    );
 
     res.json(linhas);
   } catch (err) {
@@ -68,6 +71,7 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
       res.status(401).json({ error: "Não autenticado" });
       return;
     }
+    const clinicaId = req.clinicaId;
 
     const { leadId, leadNovo, dataHora, observacoes } = req.body ?? {};
 
@@ -87,75 +91,77 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
       return;
     }
 
-    let leadIdFinal: string;
+    await withClinicaContext(clinicaId, async (tx) => {
+      let leadIdFinal: string;
 
-    if (leadId) {
-      if (typeof leadId !== "string") {
-        res.status(400).json({ error: "Campo 'leadId' inválido" });
-        return;
-      }
+      if (leadId) {
+        if (typeof leadId !== "string") {
+          res.status(400).json({ error: "Campo 'leadId' inválido" });
+          return;
+        }
 
-      const [leadExistente] = await db
-        .select({ id: leads.id })
-        .from(leads)
-        .where(and(eq(leads.id, leadId), eq(leads.clinicaId, req.clinicaId)));
+        const [leadExistente] = await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .where(and(eq(leads.id, leadId), eq(leads.clinicaId, clinicaId)));
 
-      if (!leadExistente) {
-        res.status(404).json({ error: "Lead não encontrado" });
-        return;
-      }
+        if (!leadExistente) {
+          res.status(404).json({ error: "Lead não encontrado" });
+          return;
+        }
 
-      leadIdFinal = leadExistente.id;
-    } else {
-      const nome = leadNovo?.nome;
-      const telefone = leadNovo?.telefone;
-
-      if (
-        typeof nome !== "string" ||
-        !nome.trim() ||
-        typeof telefone !== "string" ||
-        !telefone.trim()
-      ) {
-        res.status(400).json({ error: "'leadNovo' precisa de 'nome' e 'telefone'" });
-        return;
-      }
-
-      const telefoneNormalizado = telefone.trim();
-
-      const [leadExistentePorTelefone] = await db
-        .select({ id: leads.id })
-        .from(leads)
-        .where(and(eq(leads.clinicaId, req.clinicaId), eq(leads.telefone, telefoneNormalizado)));
-
-      if (leadExistentePorTelefone) {
-        leadIdFinal = leadExistentePorTelefone.id;
+        leadIdFinal = leadExistente.id;
       } else {
-        const [leadCriado] = await db
-          .insert(leads)
-          .values({
-            clinicaId: req.clinicaId,
-            nome: nome.trim(),
-            telefone: telefoneNormalizado,
-            origem: "manual",
-          })
-          .returning({ id: leads.id });
+        const nome = leadNovo?.nome;
+        const telefone = leadNovo?.telefone;
 
-        leadIdFinal = leadCriado.id;
+        if (
+          typeof nome !== "string" ||
+          !nome.trim() ||
+          typeof telefone !== "string" ||
+          !telefone.trim()
+        ) {
+          res.status(400).json({ error: "'leadNovo' precisa de 'nome' e 'telefone'" });
+          return;
+        }
+
+        const telefoneNormalizado = telefone.trim();
+
+        const [leadExistentePorTelefone] = await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .where(and(eq(leads.clinicaId, clinicaId), eq(leads.telefone, telefoneNormalizado)));
+
+        if (leadExistentePorTelefone) {
+          leadIdFinal = leadExistentePorTelefone.id;
+        } else {
+          const [leadCriado] = await tx
+            .insert(leads)
+            .values({
+              clinicaId,
+              nome: nome.trim(),
+              telefone: telefoneNormalizado,
+              origem: "manual",
+            })
+            .returning({ id: leads.id });
+
+          leadIdFinal = leadCriado.id;
+        }
       }
-    }
 
-    const [agendamentoCriado] = await db
-      .insert(agendamentos)
-      .values({
-        clinicaId: req.clinicaId,
-        leadId: leadIdFinal,
-        dataHora: dataHoraParsed,
-        observacoes: typeof observacoes === "string" ? observacoes : null,
-        status: "confirmado",
-      })
-      .returning({ id: agendamentos.id });
+      const [agendamentoCriado] = await tx
+        .insert(agendamentos)
+        .values({
+          clinicaId,
+          leadId: leadIdFinal,
+          dataHora: dataHoraParsed,
+          observacoes: typeof observacoes === "string" ? observacoes : null,
+          status: "confirmado",
+        })
+        .returning({ id: agendamentos.id });
 
-    res.status(201).json({ id: agendamentoCriado.id });
+      res.status(201).json({ id: agendamentoCriado.id });
+    });
   } catch (err) {
     next(err);
   }
@@ -167,6 +173,7 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
       res.status(401).json({ error: "Não autenticado" });
       return;
     }
+    const clinicaId = req.clinicaId;
 
     const { id } = req.params;
     const { dataHora, observacoes, status } = req.body ?? {};
@@ -211,18 +218,20 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
       return;
     }
 
-    const [agendamentoAtualizado] = await db
-      .update(agendamentos)
-      .set(atualizacoes)
-      .where(and(eq(agendamentos.id, id), eq(agendamentos.clinicaId, req.clinicaId)))
-      .returning({ id: agendamentos.id });
+    await withClinicaContext(clinicaId, async (tx) => {
+      const [agendamentoAtualizado] = await tx
+        .update(agendamentos)
+        .set(atualizacoes)
+        .where(and(eq(agendamentos.id, id), eq(agendamentos.clinicaId, clinicaId)))
+        .returning({ id: agendamentos.id });
 
-    if (!agendamentoAtualizado) {
-      res.status(404).json({ error: "Agendamento não encontrado" });
-      return;
-    }
+      if (!agendamentoAtualizado) {
+        res.status(404).json({ error: "Agendamento não encontrado" });
+        return;
+      }
 
-    res.json({ id: agendamentoAtualizado.id });
+      res.json({ id: agendamentoAtualizado.id });
+    });
   } catch (err) {
     next(err);
   }
