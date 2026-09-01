@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { ItemConhecimento } from "@/lib/mock-data/base-conhecimento";
+import type { ItemConhecimento } from "@/lib/api/base-conhecimento";
 
 interface ExcluirItemAlertDialogProps {
   item: ItemConhecimento | null;

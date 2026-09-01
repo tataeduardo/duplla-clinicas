@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { ItemConhecimento } from "@/lib/mock-data/base-conhecimento";
+import type { ItemConhecimento } from "@/lib/api/base-conhecimento";
 
 interface ItemConhecimentoFormDialogProps {
   aberto: boolean;

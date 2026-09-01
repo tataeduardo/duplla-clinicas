@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ItemConhecimento } from "@/lib/mock-data/base-conhecimento";
+import type { ItemConhecimento } from "@/lib/api/base-conhecimento";
 
 interface ItemConhecimentoCardProps {
   item: ItemConhecimento;
