@@ -1,4 +1,13 @@
-import { boolean, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  time,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const clinicas = pgTable("clinicas", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -53,4 +62,25 @@ export const agendamentos = pgTable("agendamentos", {
   observacoes: text("observacoes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const profissionais = pgTable("profissionais", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+  nome: text("nome").notNull(),
+  especialidade: text("especialidade").notNull(),
+  ativo: boolean("ativo").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const profissionalDisponibilidade = pgTable("profissional_disponibilidade", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+  profissionalId: uuid("profissional_id")
+    .notNull()
+    .references(() => profissionais.id, { onDelete: "cascade" }),
+  diaSemana: smallint("dia_semana").notNull(),
+  horaInicio: time("hora_inicio").notNull(),
+  horaFim: time("hora_fim").notNull(),
 });
