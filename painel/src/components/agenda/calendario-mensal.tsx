@@ -24,6 +24,7 @@ import {
   type CriarAgendamentoPayload,
 } from "@/lib/api/agendamentos";
 import { fetchLeads, type Lead } from "@/lib/api/leads";
+import { fetchProfissionais, type Profissional } from "@/lib/api/profissionais";
 import { SessaoExpiradaError } from "@/lib/api/sessao";
 
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -37,6 +38,7 @@ export function CalendarioMensal() {
   const [agendamentos, setAgendamentos] = useState<Agendamento[] | null>(null);
   const [erro, setErro] = useState(false);
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [profissionais, setProfissionais] = useState<Profissional[]>([]);
   const [mesReferencia, setMesReferencia] = useState(() => inicioDoMes(new Date()));
   const [diaSelecionado, setDiaSelecionado] = useState<Date | null>(null);
   const [formAberto, setFormAberto] = useState(false);
@@ -75,6 +77,16 @@ export function CalendarioMensal() {
   useEffect(() => {
     fetchLeads()
       .then(setLeads)
+      .catch((err) => {
+        if (err instanceof SessaoExpiradaError) {
+          router.push("/login");
+        }
+      });
+  }, [router]);
+
+  useEffect(() => {
+    fetchProfissionais()
+      .then(setProfissionais)
       .catch((err) => {
         if (err instanceof SessaoExpiradaError) {
           router.push("/login");
@@ -250,6 +262,7 @@ export function CalendarioMensal() {
         agendamentoEditando={agendamentoEditando}
         dataInicial={dataInicialForm}
         leads={leads}
+        profissionais={profissionais.filter((profissional) => profissional.ativo)}
         onFechar={handleFecharForm}
         onCriar={handleCriar}
         onEditar={handleEditar}

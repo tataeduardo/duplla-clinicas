@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Lead } from "@/lib/api/leads";
+import type { Profissional } from "@/lib/api/profissionais";
 import type {
   Agendamento,
   AtualizarAgendamentoPayload,
@@ -44,6 +45,7 @@ interface AgendamentoFormDialogProps {
   agendamentoEditando: Agendamento | null;
   dataInicial: Date | null;
   leads: Lead[];
+  profissionais: Profissional[];
   onFechar: () => void;
   onCriar: (payload: CriarAgendamentoPayload) => Promise<void>;
   onEditar: (id: string, payload: AtualizarAgendamentoPayload) => Promise<void>;
@@ -54,6 +56,7 @@ export function AgendamentoFormDialog({
   agendamentoEditando,
   dataInicial,
   leads,
+  profissionais,
   onFechar,
   onCriar,
   onEditar,
@@ -64,6 +67,7 @@ export function AgendamentoFormDialog({
   const [modoNovoLead, setModoNovoLead] = useState(false);
   const [novoLeadNome, setNovoLeadNome] = useState("");
   const [novoLeadTelefone, setNovoLeadTelefone] = useState("");
+  const [profissionalId, setProfissionalId] = useState("");
   const [status, setStatus] = useState<StatusAgendamento>("confirmado");
   const [salvando, setSalvando] = useState(false);
 
@@ -79,6 +83,7 @@ export function AgendamentoFormDialog({
       setModoNovoLead(false);
       setNovoLeadNome("");
       setNovoLeadTelefone("");
+      setProfissionalId(agendamentoEditando.profissionalId ?? "");
       setStatus(agendamentoEditando.status);
     } else {
       setDataHoraTexto(paraDatetimeLocal(dataInicial ?? new Date()));
@@ -87,6 +92,7 @@ export function AgendamentoFormDialog({
       setModoNovoLead(false);
       setNovoLeadNome("");
       setNovoLeadTelefone("");
+      setProfissionalId("");
       setStatus("confirmado");
     }
   }, [aberto, agendamentoEditando, dataInicial]);
@@ -98,6 +104,7 @@ export function AgendamentoFormDialog({
       if (agendamentoEditando) {
         await onEditar(agendamentoEditando.id, {
           dataHora: dataHoraIso,
+          profissionalId,
           observacoes: observacoes.trim() || null,
           status,
         });
@@ -107,12 +114,14 @@ export function AgendamentoFormDialog({
       if (modoNovoLead) {
         await onCriar({
           leadNovo: { nome: novoLeadNome.trim(), telefone: novoLeadTelefone.trim() },
+          profissionalId,
           dataHora: dataHoraIso,
           observacoes: observacoes.trim(),
         });
       } else {
         await onCriar({
           leadId,
+          profissionalId,
           dataHora: dataHoraIso,
           observacoes: observacoes.trim(),
         });
@@ -124,6 +133,7 @@ export function AgendamentoFormDialog({
 
   const valido =
     dataHoraTexto.length > 0 &&
+    profissionalId.length > 0 &&
     (agendamentoEditando
       ? true
       : modoNovoLead
@@ -194,6 +204,28 @@ export function AgendamentoFormDialog({
               )}
             </div>
           )}
+          <div className="space-y-2">
+            <Label htmlFor="profissional">Profissional</Label>
+            <Select
+              items={profissionais.map((profissional) => ({
+                value: profissional.id,
+                label: `${profissional.nome} — ${profissional.especialidade}`,
+              }))}
+              value={profissionalId}
+              onValueChange={(value) => setProfissionalId(value ?? "")}
+            >
+              <SelectTrigger id="profissional" className="w-full">
+                <SelectValue placeholder="Selecione um profissional" />
+              </SelectTrigger>
+              <SelectContent>
+                {profissionais.map((profissional) => (
+                  <SelectItem key={profissional.id} value={profissional.id}>
+                    {profissional.nome} — {profissional.especialidade}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="data-hora">Data e hora</Label>
             <Input
