@@ -6,17 +6,22 @@ export interface Agendamento {
   id: string;
   leadId: string;
   leadNome: string | null;
+  profissionalId: string | null;
+  profissionalNome: string | null;
+  especialidade: string | null;
   observacoes: string | null;
   dataHora: string;
   status: StatusAgendamento;
 }
 
-export type CriarAgendamentoPayload =
-  | { leadId: string; dataHora: string; observacoes: string }
-  | { leadNovo: { nome: string; telefone: string }; dataHora: string; observacoes: string };
+export type CriarAgendamentoPayload = { profissionalId: string; dataHora: string; observacoes: string } & (
+  | { leadId: string }
+  | { leadNovo: { nome: string; telefone: string } }
+);
 
 export interface AtualizarAgendamentoPayload {
   dataHora?: string;
+  profissionalId?: string;
   observacoes?: string | null;
   status?: StatusAgendamento;
 }
@@ -27,7 +32,12 @@ async function tratarResposta<T>(resposta: Response, mensagemErro: string): Prom
   }
 
   if (!resposta.ok) {
-    throw new Error(mensagemErro);
+    const corpo = await resposta.json().catch(() => null);
+    const mensagem =
+      corpo && typeof corpo === "object" && typeof (corpo as { error?: unknown }).error === "string"
+        ? (corpo as { error: string }).error
+        : mensagemErro;
+    throw new Error(mensagem);
   }
 
   return resposta.json();
