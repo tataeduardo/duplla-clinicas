@@ -144,7 +144,7 @@ export function CalendarioMensal() {
         router.push("/login");
         return;
       }
-      toast.error("Não foi possível criar o agendamento");
+      toast.error(err instanceof Error ? err.message : "Não foi possível criar o agendamento");
     }
   }
 
@@ -159,7 +159,7 @@ export function CalendarioMensal() {
         router.push("/login");
         return;
       }
-      toast.error("Não foi possível atualizar o agendamento");
+      toast.error(err instanceof Error ? err.message : "Não foi possível atualizar o agendamento");
     }
   }
 

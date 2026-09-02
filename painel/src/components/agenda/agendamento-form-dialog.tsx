@@ -102,12 +102,17 @@ export function AgendamentoFormDialog({
     setSalvando(true);
     try {
       if (agendamentoEditando) {
-        await onEditar(agendamentoEditando.id, {
-          dataHora: dataHoraIso,
-          profissionalId,
+        const payload: AtualizarAgendamentoPayload = {
           observacoes: observacoes.trim() || null,
           status,
-        });
+        };
+        if (dataHoraIso !== new Date(agendamentoEditando.dataHora).toISOString()) {
+          payload.dataHora = dataHoraIso;
+        }
+        if (profissionalId !== (agendamentoEditando.profissionalId ?? "")) {
+          payload.profissionalId = profissionalId;
+        }
+        await onEditar(agendamentoEditando.id, payload);
         return;
       }
 
@@ -133,12 +138,12 @@ export function AgendamentoFormDialog({
 
   const valido =
     dataHoraTexto.length > 0 &&
-    profissionalId.length > 0 &&
     (agendamentoEditando
       ? true
-      : modoNovoLead
-        ? novoLeadNome.trim().length > 0 && novoLeadTelefone.trim().length > 0
-        : leadId.length > 0);
+      : profissionalId.length > 0 &&
+        (modoNovoLead
+          ? novoLeadNome.trim().length > 0 && novoLeadTelefone.trim().length > 0
+          : leadId.length > 0));
 
   return (
     <Dialog open={aberto} onOpenChange={(valor) => !valor && onFechar()}>
@@ -225,6 +230,12 @@ export function AgendamentoFormDialog({
                 ))}
               </SelectContent>
             </Select>
+            {profissionais.length === 0 && !agendamentoEditando && (
+              <p className="text-xs text-muted-foreground">
+                Nenhum profissional cadastrado. Cadastre um profissional em Configurações para
+                criar agendamentos.
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="data-hora">Data e hora</Label>
