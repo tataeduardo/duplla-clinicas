@@ -152,6 +152,35 @@ continua mockado por enquanto.
    (`SELECT * FROM profissionais; SELECT * FROM profissional_disponibilidade;`)
    que os dados batem com o que foi feito na tela.
 
+### Agenda por profissional
+
+Agendamentos agora precisam de um profissional (`profissionalId`,
+obrigatório em `POST /painel/agendamentos`). O backend calcula uma
+janela fixa de 30 minutos por agendamento e rejeita (`409`) duas
+situações: conflito de horário com outro agendamento não-cancelado
+do mesmo profissional, e horário fora dos blocos de disponibilidade
+cadastrados do profissional. `PATCH /painel/agendamentos/:id` revalida
+as duas coisas sempre que `dataHora` ou `profissionalId` mudam —
+inclusive em agendamentos antigos (sem profissional), que passam a
+exigir um profissional para ter a data alterada.
+
+### Verificar a Agenda por profissional
+
+1. Com o Postgres, o backend e o painel já rodando e login feito, vá
+   em Configurações e cadastre um profissional de teste com um único
+   bloco de disponibilidade (ex.: terça-feira, 09:00–12:00).
+2. Na Agenda, tente criar um agendamento com esse profissional numa
+   terça-feira às 08:00 (fora do bloco) — confirme que aparece o erro
+   "Fora do horário de atendimento do profissional" (409).
+3. Crie um agendamento válido dentro do bloco (ex.: terça 09:00).
+   Tente criar um segundo agendamento com o mesmo profissional às
+   09:15 (menos de 30 min de diferença) — confirme o erro "Profissional
+   já tem agendamento nesse horário" (409).
+4. Crie um terceiro agendamento às 09:45 (30 min de diferença exata do
+   primeiro) — confirme que é aceito (sem conflito).
+5. Abra o dia na Agenda e confirme que os agendamentos aparecem
+   agrupados por profissional.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um
