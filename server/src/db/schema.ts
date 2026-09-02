@@ -57,6 +57,7 @@ export const agendamentos = pgTable("agendamentos", {
   id: uuid("id").primaryKey().defaultRandom(),
   clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
   leadId: uuid("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+  profissionalId: uuid("profissional_id").references(() => profissionais.id, { onDelete: "set null" }),
   dataHora: timestamp("data_hora", { withTimezone: true }).notNull(),
   status: text("status").notNull().default("confirmado"),
   observacoes: text("observacoes"),
