@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { and, asc, eq, gte, lt } from "drizzle-orm";
-import { agendamentos, leads } from "../db/schema.js";
+import { and, asc, eq, gt, gte, lt, ne } from "drizzle-orm";
+import { agendamentos, leads, profissionais, profissionalDisponibilidade } from "../db/schema.js";
+import type { Tx } from "../db/tenant-context.js";
 import { withClinicaContext } from "../db/tenant-context.js";
 import { requireAuth } from "../middleware/require-auth.js";
 
@@ -10,8 +11,67 @@ const REGEX_MES = /^\d{4}-\d{2}$/;
 const STATUS_VALIDOS = ["confirmado", "cancelado", "concluido"] as const;
 type StatusAgendamento = (typeof STATUS_VALIDOS)[number];
 
+const DURACAO_PADRAO_MINUTOS = 30;
+
 function isStatusValido(valor: unknown): valor is StatusAgendamento {
   return typeof valor === "string" && (STATUS_VALIDOS as readonly string[]).includes(valor);
+}
+
+async function verificarConflito(
+  tx: Tx,
+  clinicaId: string,
+  profissionalId: string,
+  inicio: Date,
+  agendamentoIdExcluido?: string,
+): Promise<boolean> {
+  const janelaInicio = new Date(inicio.getTime() - DURACAO_PADRAO_MINUTOS * 60 * 1000);
+  const janelaFim = new Date(inicio.getTime() + DURACAO_PADRAO_MINUTOS * 60 * 1000);
+
+  const linhas = await tx
+    .select({ id: agendamentos.id })
+    .from(agendamentos)
+    .where(
+      and(
+        eq(agendamentos.clinicaId, clinicaId),
+        eq(agendamentos.profissionalId, profissionalId),
+        ne(agendamentos.status, "cancelado"),
+        gt(agendamentos.dataHora, janelaInicio),
+        lt(agendamentos.dataHora, janelaFim),
+      ),
+    );
+
+  return linhas.some((linha) => linha.id !== agendamentoIdExcluido);
+}
+
+async function verificarDisponibilidade(
+  tx: Tx,
+  clinicaId: string,
+  profissionalId: string,
+  inicio: Date,
+): Promise<boolean> {
+  const diaSemana = inicio.getDay();
+  const pad = (valor: number) => String(valor).padStart(2, "0");
+  const horaInicioStr = `${pad(inicio.getHours())}:${pad(inicio.getMinutes())}`;
+  const fim = new Date(inicio.getTime() + DURACAO_PADRAO_MINUTOS * 60 * 1000);
+  const horaFimStr = `${pad(fim.getHours())}:${pad(fim.getMinutes())}`;
+
+  const blocos = await tx
+    .select({
+      horaInicio: profissionalDisponibilidade.horaInicio,
+      horaFim: profissionalDisponibilidade.horaFim,
+    })
+    .from(profissionalDisponibilidade)
+    .where(
+      and(
+        eq(profissionalDisponibilidade.clinicaId, clinicaId),
+        eq(profissionalDisponibilidade.profissionalId, profissionalId),
+        eq(profissionalDisponibilidade.diaSemana, diaSemana),
+      ),
+    );
+
+  return blocos.some(
+    (bloco) => bloco.horaInicio.slice(0, 5) <= horaInicioStr && bloco.horaFim.slice(0, 5) >= horaFimStr,
+  );
 }
 
 agendamentosRouter.get("/", requireAuth, async (req, res, next) => {
@@ -43,12 +103,16 @@ agendamentosRouter.get("/", requireAuth, async (req, res, next) => {
           id: agendamentos.id,
           leadId: agendamentos.leadId,
           leadNome: leads.nome,
+          profissionalId: agendamentos.profissionalId,
+          profissionalNome: profissionais.nome,
+          especialidade: profissionais.especialidade,
           observacoes: agendamentos.observacoes,
           dataHora: agendamentos.dataHora,
           status: agendamentos.status,
         })
         .from(agendamentos)
         .innerJoin(leads, eq(agendamentos.leadId, leads.id))
+        .leftJoin(profissionais, eq(agendamentos.profissionalId, profissionais.id))
         .where(
           and(
             eq(agendamentos.clinicaId, clinicaId),
@@ -73,7 +137,7 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
     }
     const clinicaId = req.clinicaId;
 
-    const { leadId, leadNovo, dataHora, observacoes } = req.body ?? {};
+    const { leadId, leadNovo, profissionalId, dataHora, observacoes } = req.body ?? {};
 
     if (!dataHora || typeof dataHora !== "string") {
       res.status(400).json({ error: "Campo 'dataHora' é obrigatório" });
@@ -91,11 +155,49 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
       return;
     }
 
+    if (typeof profissionalId !== "string" || !profissionalId.trim()) {
+      res.status(400).json({ error: "Campo 'profissionalId' é obrigatório" });
+      return;
+    }
+
     type ResultadoPost =
       | { tipo: "erro"; status: number; corpo: { error: string } }
       | { tipo: "sucesso"; id: string };
 
     const resultado = await withClinicaContext(clinicaId, async (tx): Promise<ResultadoPost> => {
+      const [profissional] = await tx
+        .select({ id: profissionais.id })
+        .from(profissionais)
+        .where(
+          and(
+            eq(profissionais.id, profissionalId),
+            eq(profissionais.clinicaId, clinicaId),
+            eq(profissionais.ativo, true),
+          ),
+        );
+
+      if (!profissional) {
+        return { tipo: "erro", status: 404, corpo: { error: "Profissional não encontrado" } };
+      }
+
+      const temConflito = await verificarConflito(tx, clinicaId, profissionalId, dataHoraParsed);
+      if (temConflito) {
+        return {
+          tipo: "erro",
+          status: 409,
+          corpo: { error: "Profissional já tem agendamento nesse horário" },
+        };
+      }
+
+      const disponivel = await verificarDisponibilidade(tx, clinicaId, profissionalId, dataHoraParsed);
+      if (!disponivel) {
+        return {
+          tipo: "erro",
+          status: 409,
+          corpo: { error: "Fora do horário de atendimento do profissional" },
+        };
+      }
+
       let leadIdFinal: string;
 
       if (leadId) {
@@ -159,6 +261,7 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
         .values({
           clinicaId,
           leadId: leadIdFinal,
+          profissionalId,
           dataHora: dataHoraParsed,
           observacoes: typeof observacoes === "string" ? observacoes : null,
           status: "confirmado",
@@ -188,20 +291,22 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
     const clinicaId = req.clinicaId;
 
     const { id } = req.params;
-    const { dataHora, observacoes, status } = req.body ?? {};
+    const { dataHora, observacoes, status, profissionalId } = req.body ?? {};
 
     const atualizacoes: Partial<{
       dataHora: Date;
       observacoes: string | null;
       status: StatusAgendamento;
+      profissionalId: string;
     }> = {};
 
+    let dataHoraParsed: Date | undefined;
     if (dataHora !== undefined) {
       if (typeof dataHora !== "string") {
         res.status(400).json({ error: "Campo 'dataHora' inválido" });
         return;
       }
-      const dataHoraParsed = new Date(dataHora);
+      dataHoraParsed = new Date(dataHora);
       if (Number.isNaN(dataHoraParsed.getTime())) {
         res.status(400).json({ error: "Campo 'dataHora' inválido" });
         return;
@@ -225,27 +330,110 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
       atualizacoes.status = status;
     }
 
+    if (profissionalId !== undefined) {
+      if (typeof profissionalId !== "string" || !profissionalId.trim()) {
+        res.status(400).json({ error: "Campo 'profissionalId' inválido" });
+        return;
+      }
+      atualizacoes.profissionalId = profissionalId;
+    }
+
     if (Object.keys(atualizacoes).length === 0) {
       res.status(400).json({ error: "Nenhum campo para atualizar" });
       return;
     }
 
-    const agendamentoAtualizado = await withClinicaContext(clinicaId, async (tx) => {
-      const [linha] = await tx
+    type ResultadoPatch =
+      | { tipo: "erro"; status: number; corpo: { error: string } }
+      | { tipo: "sucesso"; id: string };
+
+    const resultado = await withClinicaContext(clinicaId, async (tx): Promise<ResultadoPatch> => {
+      const [existente] = await tx
+        .select({
+          id: agendamentos.id,
+          dataHora: agendamentos.dataHora,
+          profissionalId: agendamentos.profissionalId,
+        })
+        .from(agendamentos)
+        .where(and(eq(agendamentos.id, id), eq(agendamentos.clinicaId, clinicaId)));
+
+      if (!existente) {
+        return { tipo: "erro", status: 404, corpo: { error: "Agendamento não encontrado" } };
+      }
+
+      const precisaRevalidar = dataHoraParsed !== undefined || profissionalId !== undefined;
+
+      if (precisaRevalidar) {
+        const profissionalIdEfetivo = atualizacoes.profissionalId ?? existente.profissionalId;
+        const dataHoraEfetiva = dataHoraParsed ?? existente.dataHora;
+
+        if (!profissionalIdEfetivo) {
+          return {
+            tipo: "erro",
+            status: 400,
+            corpo: { error: "Informe 'profissionalId' para alterar a data deste agendamento" },
+          };
+        }
+
+        const [profissional] = await tx
+          .select({ id: profissionais.id })
+          .from(profissionais)
+          .where(
+            and(
+              eq(profissionais.id, profissionalIdEfetivo),
+              eq(profissionais.clinicaId, clinicaId),
+              eq(profissionais.ativo, true),
+            ),
+          );
+
+        if (!profissional) {
+          return { tipo: "erro", status: 404, corpo: { error: "Profissional não encontrado" } };
+        }
+
+        const temConflito = await verificarConflito(
+          tx,
+          clinicaId,
+          profissionalIdEfetivo,
+          dataHoraEfetiva,
+          id,
+        );
+        if (temConflito) {
+          return {
+            tipo: "erro",
+            status: 409,
+            corpo: { error: "Profissional já tem agendamento nesse horário" },
+          };
+        }
+
+        const disponivel = await verificarDisponibilidade(
+          tx,
+          clinicaId,
+          profissionalIdEfetivo,
+          dataHoraEfetiva,
+        );
+        if (!disponivel) {
+          return {
+            tipo: "erro",
+            status: 409,
+            corpo: { error: "Fora do horário de atendimento do profissional" },
+          };
+        }
+      }
+
+      await tx
         .update(agendamentos)
         .set(atualizacoes)
-        .where(and(eq(agendamentos.id, id), eq(agendamentos.clinicaId, clinicaId)))
-        .returning({ id: agendamentos.id });
+        .where(and(eq(agendamentos.id, id), eq(agendamentos.clinicaId, clinicaId)));
 
-      return linha ?? null;
+      return { tipo: "sucesso", id: existente.id };
     });
 
-    if (!agendamentoAtualizado) {
-      res.status(404).json({ error: "Agendamento não encontrado" });
+    if (resultado.tipo === "erro") {
+      res.status(resultado.status).json(resultado.corpo);
       return;
     }
 
-    res.json({ id: agendamentoAtualizado.id });
+    res.json({ id: resultado.id });
   } catch (err) {
     next(err);
   }
