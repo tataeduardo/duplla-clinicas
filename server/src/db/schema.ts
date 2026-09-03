@@ -21,6 +21,8 @@ export const clinicas = pgTable("clinicas", {
   duracaoPadraoMinutos: smallint("duracao_padrao_minutos").notNull().default(30),
   antecedenciaMinimaHoras: smallint("antecedencia_minima_horas").notNull().default(0),
   servicosPrestados: text("servicos_prestados").array(),
+  whatsappPhoneNumberId: text("whatsapp_phone_number_id"),
+  whatsappAccessToken: text("whatsapp_access_token"),
   ativo: boolean("ativo").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -53,6 +55,7 @@ export const conversas = pgTable("conversas", {
   leadId: uuid("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
   papel: text("papel").notNull(),
   conteudo: text("conteudo").notNull(),
+  whatsappMessageId: text("whatsapp_message_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
