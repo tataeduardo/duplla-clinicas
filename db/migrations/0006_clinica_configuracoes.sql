@@ -1,0 +1,3 @@
+ALTER TABLE clinicas ADD COLUMN IF NOT EXISTS duracao_padrao_minutos SMALLINT NOT NULL DEFAULT 30;
+ALTER TABLE clinicas ADD COLUMN IF NOT EXISTS antecedencia_minima_horas SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE clinicas ADD COLUMN IF NOT EXISTS servicos_prestados TEXT[];
