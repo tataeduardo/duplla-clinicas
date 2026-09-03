@@ -61,6 +61,7 @@ export function ConfiguracoesView() {
   const [whatsappConfigurado, setWhatsappConfigurado] = useState(false);
   const [telefoneTeste, setTelefoneTeste] = useState("");
   const [testando, setTestando] = useState(false);
+  const [desconectando, setDesconectando] = useState(false);
 
   const carregarConfiguracoes = useCallback(() => {
     setCarregando(true);
@@ -138,6 +139,25 @@ export function ConfiguracoesView() {
       toast.error(err instanceof Error ? err.message : "Não foi possível salvar as configurações");
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function handleDesconectarWhatsapp() {
+    setDesconectando(true);
+    try {
+      await salvarConfiguracoes({ whatsappPhoneNumberId: null, whatsappAccessToken: null });
+      setWhatsappPhoneNumberId("");
+      setWhatsappConfigurado(false);
+      setWhatsappAccessTokenInput("");
+      toast.success("WhatsApp desconectado");
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : "Não foi possível desconectar o WhatsApp");
+    } finally {
+      setDesconectando(false);
     }
   }
 
@@ -273,6 +293,19 @@ export function ConfiguracoesView() {
               </Button>
             </div>
           </div>
+          {whatsappConfigurado && (
+            <div className="border-t pt-4">
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                onClick={handleDesconectarWhatsapp}
+                disabled={desconectando}
+              >
+                {desconectando ? "Desconectando..." : "Desconectar WhatsApp"}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

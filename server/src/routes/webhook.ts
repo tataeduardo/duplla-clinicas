@@ -28,12 +28,13 @@ interface PayloadWebhook {
 }
 
 webhookRouter.get("/", (req, res) => {
+  const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN;
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
 
-  if (mode === "subscribe" && token === process.env.WHATSAPP_VERIFY_TOKEN) {
-    res.status(200).send(challenge);
+  if (verifyToken && mode === "subscribe" && token === verifyToken) {
+    res.status(200).type("text/plain").send(challenge);
     return;
   }
 
@@ -61,7 +62,8 @@ webhookRouter.post("/", async (req, res, next) => {
         const [clinica] = await db
           .select({ id: clinicas.id })
           .from(clinicas)
-          .where(eq(clinicas.whatsappPhoneNumberId, phoneNumberId));
+          .where(eq(clinicas.whatsappPhoneNumberId, phoneNumberId))
+          .limit(1);
 
         if (!clinica) continue;
 
@@ -70,10 +72,10 @@ webhookRouter.post("/", async (req, res, next) => {
 
           const texto = mensagem.text.body;
 
-          try {
-            await withClinicaContext(clinica.id, async (tx) => {
-              const leadId = await encontrarOuCriarLead(tx, clinica.id, mensagem.from);
+          await withClinicaContext(clinica.id, async (tx) => {
+            const leadId = await encontrarOuCriarLead(tx, clinica.id, mensagem.from);
 
+            try {
               await tx.insert(conversas).values({
                 clinicaId: clinica.id,
                 leadId,
@@ -81,12 +83,12 @@ webhookRouter.post("/", async (req, res, next) => {
                 conteudo: texto,
                 whatsappMessageId: mensagem.id,
               });
-            });
-          } catch (err) {
-            if ((err as { code?: string }).code !== CODIGO_VIOLACAO_UNICA) {
-              throw err;
+            } catch (err) {
+              if ((err as { code?: string }).code !== CODIGO_VIOLACAO_UNICA) {
+                throw err;
+              }
             }
-          }
+          });
         }
       }
     }

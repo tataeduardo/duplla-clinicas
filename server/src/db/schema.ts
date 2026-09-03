@@ -6,6 +6,7 @@ import {
   text,
   time,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -38,16 +39,22 @@ export const baseConhecimento = pgTable("base_conhecimento", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const leads = pgTable("leads", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
-  telefone: text("telefone").notNull(),
-  nome: text("nome"),
-  status: text("status").notNull().default("novo"),
-  origem: text("origem"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const leads = pgTable(
+  "leads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicaId: uuid("clinica_id").notNull().references(() => clinicas.id, { onDelete: "cascade" }),
+    telefone: text("telefone").notNull(),
+    nome: text("nome"),
+    status: text("status").notNull().default("novo"),
+    origem: text("origem"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    clinicaTelefoneUnico: unique().on(table.clinicaId, table.telefone),
+  }),
+);
 
 export const conversas = pgTable("conversas", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -55,6 +62,7 @@ export const conversas = pgTable("conversas", {
   leadId: uuid("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
   papel: text("papel").notNull(),
   conteudo: text("conteudo").notNull(),
+  // unicidade parcial (WHERE NOT NULL) aplicada só via migration 0007, não modelável como unique() aqui
   whatsappMessageId: text("whatsapp_message_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -224,15 +224,24 @@ clinicaRouter.patch("/", requireAuth, async (req, res, next) => {
       return;
     }
 
-    const atualizado = await withClinicaContext(clinicaId, async (tx) => {
-      const [linha] = await tx
-        .update(clinicas)
-        .set(atualizacoes)
-        .where(eq(clinicas.id, clinicaId))
-        .returning({ id: clinicas.id });
+    let atualizado;
+    try {
+      atualizado = await withClinicaContext(clinicaId, async (tx) => {
+        const [linha] = await tx
+          .update(clinicas)
+          .set(atualizacoes)
+          .where(eq(clinicas.id, clinicaId))
+          .returning({ id: clinicas.id });
 
-      return linha ?? null;
-    });
+        return linha ?? null;
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === "23505") {
+        res.status(409).json({ error: "Este número de WhatsApp já está conectado a outra clínica" });
+        return;
+      }
+      throw err;
+    }
 
     if (!atualizado) {
       res.status(404).json({ error: "Clínica não encontrada" });

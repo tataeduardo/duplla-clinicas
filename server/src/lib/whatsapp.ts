@@ -39,9 +39,23 @@ export async function encontrarOuCriarLead(
   const [leadCriado] = await tx
     .insert(leads)
     .values({ clinicaId, telefone, origem: "whatsapp" })
+    .onConflictDoNothing({ target: [leads.clinicaId, leads.telefone] })
     .returning({ id: leads.id });
 
-  return leadCriado.id;
+  if (leadCriado) return leadCriado.id;
+
+  // Corrida: outra requisição inseriu o mesmo lead entre nosso SELECT e INSERT.
+  // onConflictDoNothing fez nosso insert não fazer nada silenciosamente - reconsultamos.
+  const [leadAposConflito] = await tx
+    .select({ id: leads.id })
+    .from(leads)
+    .where(and(eq(leads.clinicaId, clinicaId), eq(leads.telefone, telefone)));
+
+  if (!leadAposConflito) {
+    throw new Error("Falha ao encontrar ou criar lead após conflito de concorrência");
+  }
+
+  return leadAposConflito.id;
 }
 
 export class WhatsappEnvioError extends Error {}
@@ -66,7 +80,7 @@ export async function enviarMensagemWhatsapp(
   telefone: string,
   texto: string,
 ): Promise<void> {
-  await withClinicaContext(clinicaId, async (tx) => {
+  const credenciais = await withClinicaContext(clinicaId, async (tx) => {
     const [clinica] = await tx
       .select({
         whatsappPhoneNumberId: clinicas.whatsappPhoneNumberId,
@@ -75,16 +89,21 @@ export async function enviarMensagemWhatsapp(
       .from(clinicas)
       .where(eq(clinicas.id, clinicaId));
 
-    if (!clinica?.whatsappPhoneNumberId || !clinica.whatsappAccessToken) {
-      throw new WhatsappEnvioError("WhatsApp não está configurado para esta clínica");
-    }
+    return clinica ?? null;
+  });
 
-    const resposta = await fetch(
-      `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${clinica.whatsappPhoneNumberId}/messages`,
+  if (!credenciais?.whatsappPhoneNumberId || !credenciais.whatsappAccessToken) {
+    throw new WhatsappEnvioError("WhatsApp não está configurado para esta clínica");
+  }
+
+  let resposta: Response;
+  try {
+    resposta = await fetch(
+      `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${credenciais.whatsappPhoneNumberId}/messages`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${clinica.whatsappAccessToken}`,
+          Authorization: `Bearer ${credenciais.whatsappAccessToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -93,17 +112,22 @@ export async function enviarMensagemWhatsapp(
           type: "text",
           text: { body: texto },
         }),
+        signal: AbortSignal.timeout(15000),
       },
     );
+  } catch {
+    throw new WhatsappEnvioError("Falha de conexão ao enviar mensagem pelo WhatsApp");
+  }
 
-    if (!resposta.ok) {
-      const corpo: unknown = await resposta.json().catch(() => null);
-      const mensagemMeta = extrairMensagemErroMeta(corpo);
-      throw new WhatsappEnvioError(
-        mensagemMeta ?? `Falha ao enviar mensagem (status ${resposta.status})`,
-      );
-    }
+  if (!resposta.ok) {
+    const corpo: unknown = await resposta.json().catch(() => null);
+    const mensagemMeta = extrairMensagemErroMeta(corpo);
+    throw new WhatsappEnvioError(
+      mensagemMeta ?? `Falha ao enviar mensagem (status ${resposta.status})`,
+    );
+  }
 
+  await withClinicaContext(clinicaId, async (tx) => {
     const leadId = await encontrarOuCriarLead(tx, clinicaId, telefone);
 
     await tx.insert(conversas).values({
