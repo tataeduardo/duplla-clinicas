@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { and, asc, eq, gt, gte, lt, ne } from "drizzle-orm";
-import { agendamentos, leads, profissionais, profissionalDisponibilidade } from "../db/schema.js";
+import { agendamentos, clinicas, leads, profissionais, profissionalDisponibilidade } from "../db/schema.js";
 import type { Tx } from "../db/tenant-context.js";
 import { withClinicaContext } from "../db/tenant-context.js";
 import { requireAuth } from "../middleware/require-auth.js";
@@ -11,10 +11,40 @@ const REGEX_MES = /^\d{4}-\d{2}$/;
 const STATUS_VALIDOS = ["confirmado", "cancelado", "concluido"] as const;
 type StatusAgendamento = (typeof STATUS_VALIDOS)[number];
 
-const DURACAO_PADRAO_MINUTOS = 30;
-
 function isStatusValido(valor: unknown): valor is StatusAgendamento {
   return typeof valor === "string" && (STATUS_VALIDOS as readonly string[]).includes(valor);
+}
+
+async function buscarConfiguracoesAgenda(
+  tx: Tx,
+  clinicaId: string,
+): Promise<{ duracaoPadraoMinutos: number; antecedenciaMinimaHoras: number } | null> {
+  const [clinica] = await tx
+    .select({
+      duracaoPadraoMinutos: clinicas.duracaoPadraoMinutos,
+      antecedenciaMinimaHoras: clinicas.antecedenciaMinimaHoras,
+    })
+    .from(clinicas)
+    .where(eq(clinicas.id, clinicaId));
+
+  return clinica ?? null;
+}
+
+function validarAntecedenciaMinima(
+  dataHora: Date,
+  antecedenciaMinimaHoras: number,
+): { valido: true } | { valido: false; mensagem: string } {
+  if (antecedenciaMinimaHoras <= 0) return { valido: true };
+
+  const limiteMinimo = new Date(Date.now() + antecedenciaMinimaHoras * 60 * 60 * 1000);
+  if (dataHora < limiteMinimo) {
+    return {
+      valido: false,
+      mensagem: `Agendamento precisa ser feito com pelo menos ${antecedenciaMinimaHoras} hora(s) de antecedência`,
+    };
+  }
+
+  return { valido: true };
 }
 
 async function verificarConflito(
@@ -22,10 +52,11 @@ async function verificarConflito(
   clinicaId: string,
   profissionalId: string,
   inicio: Date,
+  duracaoMinutos: number,
   agendamentoIdExcluido?: string,
 ): Promise<boolean> {
-  const janelaInicio = new Date(inicio.getTime() - DURACAO_PADRAO_MINUTOS * 60 * 1000);
-  const janelaFim = new Date(inicio.getTime() + DURACAO_PADRAO_MINUTOS * 60 * 1000);
+  const janelaInicio = new Date(inicio.getTime() - duracaoMinutos * 60 * 1000);
+  const janelaFim = new Date(inicio.getTime() + duracaoMinutos * 60 * 1000);
 
   const linhas = await tx
     .select({ id: agendamentos.id })
@@ -48,11 +79,12 @@ async function verificarDisponibilidade(
   clinicaId: string,
   profissionalId: string,
   inicio: Date,
+  duracaoMinutos: number,
 ): Promise<boolean> {
   const diaSemana = inicio.getDay();
   const pad = (valor: number) => String(valor).padStart(2, "0");
   const horaInicioStr = `${pad(inicio.getHours())}:${pad(inicio.getMinutes())}`;
-  const fim = new Date(inicio.getTime() + DURACAO_PADRAO_MINUTOS * 60 * 1000);
+  const fim = new Date(inicio.getTime() + duracaoMinutos * 60 * 1000);
   const horaFimStr = `${pad(fim.getHours())}:${pad(fim.getMinutes())}`;
 
   const blocos = await tx
@@ -165,6 +197,19 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
       | { tipo: "sucesso"; id: string };
 
     const resultado = await withClinicaContext(clinicaId, async (tx): Promise<ResultadoPost> => {
+      const configuracoes = await buscarConfiguracoesAgenda(tx, clinicaId);
+      if (!configuracoes) {
+        return { tipo: "erro", status: 404, corpo: { error: "Clínica não encontrada" } };
+      }
+
+      const antecedencia = validarAntecedenciaMinima(
+        dataHoraParsed,
+        configuracoes.antecedenciaMinimaHoras,
+      );
+      if (!antecedencia.valido) {
+        return { tipo: "erro", status: 400, corpo: { error: antecedencia.mensagem } };
+      }
+
       const [profissional] = await tx
         .select({ id: profissionais.id })
         .from(profissionais)
@@ -180,7 +225,13 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
         return { tipo: "erro", status: 404, corpo: { error: "Profissional não encontrado" } };
       }
 
-      const temConflito = await verificarConflito(tx, clinicaId, profissionalId, dataHoraParsed);
+      const temConflito = await verificarConflito(
+        tx,
+        clinicaId,
+        profissionalId,
+        dataHoraParsed,
+        configuracoes.duracaoPadraoMinutos,
+      );
       if (temConflito) {
         return {
           tipo: "erro",
@@ -189,7 +240,13 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
         };
       }
 
-      const disponivel = await verificarDisponibilidade(tx, clinicaId, profissionalId, dataHoraParsed);
+      const disponivel = await verificarDisponibilidade(
+        tx,
+        clinicaId,
+        profissionalId,
+        dataHoraParsed,
+        configuracoes.duracaoPadraoMinutos,
+      );
       if (!disponivel) {
         return {
           tipo: "erro",
@@ -375,6 +432,21 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
           };
         }
 
+        const configuracoes = await buscarConfiguracoesAgenda(tx, clinicaId);
+        if (!configuracoes) {
+          return { tipo: "erro", status: 404, corpo: { error: "Clínica não encontrada" } };
+        }
+
+        if (dataHoraParsed !== undefined) {
+          const antecedencia = validarAntecedenciaMinima(
+            dataHoraParsed,
+            configuracoes.antecedenciaMinimaHoras,
+          );
+          if (!antecedencia.valido) {
+            return { tipo: "erro", status: 400, corpo: { error: antecedencia.mensagem } };
+          }
+        }
+
         const [profissional] = await tx
           .select({ id: profissionais.id })
           .from(profissionais)
@@ -395,6 +467,7 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
           clinicaId,
           profissionalIdEfetivo,
           dataHoraEfetiva,
+          configuracoes.duracaoPadraoMinutos,
           id,
         );
         if (temConflito) {
@@ -410,6 +483,7 @@ agendamentosRouter.patch("/:id", requireAuth, async (req, res, next) => {
           clinicaId,
           profissionalIdEfetivo,
           dataHoraEfetiva,
+          configuracoes.duracaoPadraoMinutos,
         );
         if (!disponivel) {
           return {
