@@ -20,6 +20,7 @@ import { ProfissionaisCard } from "./profissionais-card";
 import {
   fetchConfiguracoes,
   salvarConfiguracoes,
+  testarConexaoWhatsapp,
   type HorarioDia,
   type TipoClinica,
 } from "@/lib/api/configuracoes";
@@ -55,6 +56,11 @@ export function ConfiguracoesView() {
   const [duracaoPadraoMinutos, setDuracaoPadraoMinutos] = useState(30);
   const [antecedenciaMinimaHoras, setAntecedenciaMinimaHoras] = useState(0);
   const [servicosPrestadosTexto, setServicosPrestadosTexto] = useState("");
+  const [whatsappPhoneNumberId, setWhatsappPhoneNumberId] = useState("");
+  const [whatsappAccessTokenInput, setWhatsappAccessTokenInput] = useState("");
+  const [whatsappConfigurado, setWhatsappConfigurado] = useState(false);
+  const [telefoneTeste, setTelefoneTeste] = useState("");
+  const [testando, setTestando] = useState(false);
 
   const carregarConfiguracoes = useCallback(() => {
     setCarregando(true);
@@ -73,6 +79,8 @@ export function ConfiguracoesView() {
         setDuracaoPadraoMinutos(dados.duracaoPadraoMinutos);
         setAntecedenciaMinimaHoras(dados.antecedenciaMinimaHoras);
         setServicosPrestadosTexto((dados.servicosPrestados ?? []).join(", "));
+        setWhatsappPhoneNumberId(dados.whatsappPhoneNumberId ?? "");
+        setWhatsappConfigurado(dados.whatsappConfigurado);
         setCarregando(false);
       })
       .catch((err) => {
@@ -115,7 +123,12 @@ export function ConfiguracoesView() {
         duracaoPadraoMinutos,
         antecedenciaMinimaHoras,
         servicosPrestados,
+        whatsappPhoneNumberId: whatsappPhoneNumberId.trim() || null,
+        ...(whatsappAccessTokenInput.trim()
+          ? { whatsappAccessToken: whatsappAccessTokenInput.trim() }
+          : {}),
       });
+      setWhatsappAccessTokenInput("");
       toast.success("Configurações salvas");
     } catch (err) {
       if (err instanceof SessaoExpiradaError) {
@@ -125,6 +138,22 @@ export function ConfiguracoesView() {
       toast.error(err instanceof Error ? err.message : "Não foi possível salvar as configurações");
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function handleTestarConexao() {
+    setTestando(true);
+    try {
+      await testarConexaoWhatsapp(telefoneTeste.trim());
+      toast.success("Mensagem de teste enviada!");
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : "Não foi possível enviar a mensagem de teste");
+    } finally {
+      setTestando(false);
     }
   }
 
@@ -190,6 +219,58 @@ export function ConfiguracoesView() {
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                 Conectado
               </span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Conexão com WhatsApp</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="whatsapp-phone-id">ID do número de telefone (phone_number_id)</Label>
+              <Input
+                id="whatsapp-phone-id"
+                value={whatsappPhoneNumberId}
+                onChange={(event) => setWhatsappPhoneNumberId(event.target.value)}
+                placeholder="Ex.: 123456789012345"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="whatsapp-token">Token de acesso</Label>
+              <Input
+                id="whatsapp-token"
+                type="password"
+                value={whatsappAccessTokenInput}
+                onChange={(event) => setWhatsappAccessTokenInput(event.target.value)}
+                placeholder={
+                  whatsappConfigurado
+                    ? "•••• configurado (deixe em branco para manter)"
+                    : "Cole o token de acesso"
+                }
+              />
+            </div>
+          </div>
+          <div className="space-y-2 border-t pt-4">
+            <Label htmlFor="whatsapp-teste">Enviar mensagem de teste</Label>
+            <div className="flex gap-2">
+              <Input
+                id="whatsapp-teste"
+                value={telefoneTeste}
+                onChange={(event) => setTelefoneTeste(event.target.value)}
+                placeholder="Ex.: +5511999998888"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleTestarConexao}
+                disabled={testando || !telefoneTeste.trim()}
+              >
+                {testando ? "Enviando..." : "Enviar teste"}
+              </Button>
             </div>
           </div>
         </CardContent>

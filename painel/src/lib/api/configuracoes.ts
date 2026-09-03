@@ -18,6 +18,8 @@ export interface ConfiguracoesClinica {
   duracaoPadraoMinutos: number;
   antecedenciaMinimaHoras: number;
   servicosPrestados: string[] | null;
+  whatsappPhoneNumberId: string | null;
+  whatsappConfigurado: boolean;
 }
 
 export interface AtualizarConfiguracoesPayload {
@@ -28,6 +30,8 @@ export interface AtualizarConfiguracoesPayload {
   duracaoPadraoMinutos?: number;
   antecedenciaMinimaHoras?: number;
   servicosPrestados?: string[];
+  whatsappPhoneNumberId?: string | null;
+  whatsappAccessToken?: string | null;
 }
 
 async function tratarResposta<T>(resposta: Response, mensagemErro: string): Promise<T> {
@@ -61,4 +65,13 @@ export async function salvarConfiguracoes(
     body: JSON.stringify(payload),
   });
   return tratarResposta<{ id: string }>(resposta, "Não foi possível salvar as configurações");
+}
+
+export async function testarConexaoWhatsapp(telefone: string): Promise<{ ok: true }> {
+  const resposta = await fetch("/api/painel/clinica/whatsapp-teste", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ telefone }),
+  });
+  return tratarResposta<{ ok: true }>(resposta, "Não foi possível enviar a mensagem de teste");
 }
