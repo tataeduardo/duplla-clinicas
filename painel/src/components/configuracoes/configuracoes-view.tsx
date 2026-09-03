@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,31 +18,130 @@ import { Textarea } from "@/components/ui/textarea";
 import { HorarioDiaRow } from "./horario-dia-row";
 import { ProfissionaisCard } from "./profissionais-card";
 import {
-  CONFIGURACOES_INICIAIS,
-  type ConfiguracoesClinica,
+  fetchConfiguracoes,
+  salvarConfiguracoes,
   type HorarioDia,
-} from "@/lib/mock-data/configuracoes";
+  type TipoClinica,
+} from "@/lib/api/configuracoes";
+import { SessaoExpiradaError } from "@/lib/api/sessao";
 
-const TIPOS = [
+const TIPOS: { value: TipoClinica; label: string }[] = [
   { value: "odontologica", label: "Odontológica" },
   { value: "estetica", label: "Estética" },
   { value: "outro", label: "Outro" },
 ];
 
+const HORARIO_PADRAO: HorarioDia[] = [
+  { dia: "Segunda", ativo: true, abertura: "09:00", fechamento: "18:00" },
+  { dia: "Terça", ativo: true, abertura: "09:00", fechamento: "18:00" },
+  { dia: "Quarta", ativo: true, abertura: "09:00", fechamento: "18:00" },
+  { dia: "Quinta", ativo: true, abertura: "09:00", fechamento: "18:00" },
+  { dia: "Sexta", ativo: true, abertura: "09:00", fechamento: "18:00" },
+  { dia: "Sábado", ativo: true, abertura: "09:00", fechamento: "13:00" },
+  { dia: "Domingo", ativo: false, abertura: "09:00", fechamento: "13:00" },
+];
+
 export function ConfiguracoesView() {
-  const [config, setConfig] = useState<ConfiguracoesClinica>(CONFIGURACOES_INICIAIS);
+  const router = useRouter();
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  const [nome, setNome] = useState("");
+  const [tipo, setTipo] = useState<TipoClinica>("odontologica");
+  const [telefoneWhatsapp, setTelefoneWhatsapp] = useState("");
+  const [promptCustomizado, setPromptCustomizado] = useState("");
+  const [horarioFuncionamento, setHorarioFuncionamento] = useState<HorarioDia[]>(HORARIO_PADRAO);
+  const [duracaoPadraoMinutos, setDuracaoPadraoMinutos] = useState(30);
+  const [antecedenciaMinimaHoras, setAntecedenciaMinimaHoras] = useState(0);
+  const [servicosPrestadosTexto, setServicosPrestadosTexto] = useState("");
+
+  const carregarConfiguracoes = useCallback(() => {
+    setCarregando(true);
+    setErro(false);
+    fetchConfiguracoes()
+      .then((dados) => {
+        setNome(dados.nome);
+        setTipo(dados.tipo ?? "odontologica");
+        setTelefoneWhatsapp(dados.telefoneWhatsapp ?? "");
+        setPromptCustomizado(dados.promptCustomizado ?? "");
+        setHorarioFuncionamento(
+          dados.horarioFuncionamento && dados.horarioFuncionamento.length > 0
+            ? dados.horarioFuncionamento
+            : HORARIO_PADRAO,
+        );
+        setDuracaoPadraoMinutos(dados.duracaoPadraoMinutos);
+        setAntecedenciaMinimaHoras(dados.antecedenciaMinimaHoras);
+        setServicosPrestadosTexto((dados.servicosPrestados ?? []).join(", "));
+        setCarregando(false);
+      })
+      .catch((err) => {
+        if (err instanceof SessaoExpiradaError) {
+          router.push("/login");
+          return;
+        }
+        setErro(true);
+        setCarregando(false);
+      });
+  }, [router]);
+
+  useEffect(() => {
+    carregarConfiguracoes();
+  }, [carregarConfiguracoes]);
 
   function handleAlterarHorario(horarioAtualizado: HorarioDia) {
-    setConfig((atual) => ({
-      ...atual,
-      horarioFuncionamento: atual.horarioFuncionamento.map((horario) =>
-        horario.dia === horarioAtualizado.dia ? horarioAtualizado : horario,
-      ),
-    }));
+    setHorarioFuncionamento((atual) =>
+      atual.map((horario) => (horario.dia === horarioAtualizado.dia ? horarioAtualizado : horario)),
+    );
   }
 
-  function handleSalvar() {
-    toast.success("Configurações salvas");
+  async function handleSalvar() {
+    const servicosPrestados = Array.from(
+      new Set(
+        servicosPrestadosTexto
+          .split(",")
+          .map((servico) => servico.trim())
+          .filter((servico) => servico.length > 0),
+      ),
+    );
+
+    setSalvando(true);
+    try {
+      await salvarConfiguracoes({
+        nome: nome.trim(),
+        tipo,
+        promptCustomizado: promptCustomizado.trim() || null,
+        horarioFuncionamento,
+        duracaoPadraoMinutos,
+        antecedenciaMinimaHoras,
+        servicosPrestados,
+      });
+      toast.success("Configurações salvas");
+    } catch (err) {
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : "Não foi possível salvar as configurações");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  if (erro) {
+    return (
+      <div className="flex h-96 items-center justify-center rounded-lg border bg-background text-sm text-muted-foreground">
+        Não foi possível carregar as configurações.
+      </div>
+    );
+  }
+
+  if (carregando) {
+    return (
+      <div className="flex h-96 items-center justify-center rounded-lg border bg-background text-sm text-muted-foreground">
+        Carregando configurações...
+      </div>
+    );
   }
 
   return (
@@ -61,34 +161,22 @@ export function ConfiguracoesView() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="nome">Nome da clínica</Label>
-              <Input
-                id="nome"
-                value={config.nome}
-                onChange={(event) =>
-                  setConfig((atual) => ({ ...atual, nome: event.target.value }))
-                }
-              />
+              <Input id="nome" value={nome} onChange={(event) => setNome(event.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="tipo">Tipo</Label>
               <Select
                 items={TIPOS}
-                value={config.tipo}
-                onValueChange={(tipo) =>
-                  tipo &&
-                  setConfig((atual) => ({
-                    ...atual,
-                    tipo: tipo as ConfiguracoesClinica["tipo"],
-                  }))
-                }
+                value={tipo}
+                onValueChange={(valor) => valor && setTipo(valor as TipoClinica)}
               >
                 <SelectTrigger id="tipo" className="w-full">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent>
-                  {TIPOS.map((tipo) => (
-                    <SelectItem key={tipo.value} value={tipo.value}>
-                      {tipo.label}
+                  {TIPOS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -98,7 +186,7 @@ export function ConfiguracoesView() {
           <div className="space-y-2">
             <Label htmlFor="whatsapp">Número de WhatsApp conectado</Label>
             <div className="flex items-center gap-2">
-              <Input id="whatsapp" value={config.telefoneWhatsapp} readOnly />
+              <Input id="whatsapp" value={telefoneWhatsapp} readOnly />
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                 Conectado
               </span>
@@ -109,17 +197,31 @@ export function ConfiguracoesView() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Tom de voz do agente</CardTitle>
+          <CardTitle>Prompt do agente</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <Label htmlFor="tomDeVoz">Prompt do agente</Label>
+          <Label htmlFor="prompt">Prompt customizado</Label>
           <Textarea
-            id="tomDeVoz"
-            value={config.tomDeVoz}
-            onChange={(event) =>
-              setConfig((atual) => ({ ...atual, tomDeVoz: event.target.value }))
-            }
+            id="prompt"
+            value={promptCustomizado}
+            onChange={(event) => setPromptCustomizado(event.target.value)}
             rows={4}
+            placeholder="Ex.: Seja acolhedor e profissional. Use uma linguagem simples, sem jargões técnicos."
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Serviços prestados</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Label htmlFor="servicos">Serviços (separados por vírgula)</Label>
+          <Input
+            id="servicos"
+            value={servicosPrestadosTexto}
+            onChange={(event) => setServicosPrestadosTexto(event.target.value)}
+            placeholder="Ex.: Limpeza, Clareamento, Implante"
           />
         </CardContent>
       </Card>
@@ -134,14 +236,9 @@ export function ConfiguracoesView() {
             <Input
               id="duracao"
               type="number"
-              min={0}
-              value={config.duracaoPadraoMinutos}
-              onChange={(event) =>
-                setConfig((atual) => ({
-                  ...atual,
-                  duracaoPadraoMinutos: Number(event.target.value),
-                }))
-              }
+              min={1}
+              value={duracaoPadraoMinutos}
+              onChange={(event) => setDuracaoPadraoMinutos(Number(event.target.value))}
             />
           </div>
           <div className="space-y-2">
@@ -150,13 +247,8 @@ export function ConfiguracoesView() {
               id="antecedencia"
               type="number"
               min={0}
-              value={config.antecedenciaMinimaHoras}
-              onChange={(event) =>
-                setConfig((atual) => ({
-                  ...atual,
-                  antecedenciaMinimaHoras: Number(event.target.value),
-                }))
-              }
+              value={antecedenciaMinimaHoras}
+              onChange={(event) => setAntecedenciaMinimaHoras(Number(event.target.value))}
             />
           </div>
         </CardContent>
@@ -169,14 +261,16 @@ export function ConfiguracoesView() {
           <CardTitle>Horário de funcionamento</CardTitle>
         </CardHeader>
         <CardContent>
-          {config.horarioFuncionamento.map((horario) => (
+          {horarioFuncionamento.map((horario) => (
             <HorarioDiaRow key={horario.dia} horario={horario} onAlterar={handleAlterarHorario} />
           ))}
         </CardContent>
       </Card>
 
       <div className="flex justify-end">
-        <Button onClick={handleSalvar}>Salvar alterações</Button>
+        <Button onClick={handleSalvar} disabled={salvando}>
+          {salvando ? "Salvando..." : "Salvar alterações"}
+        </Button>
       </div>
     </div>
   );

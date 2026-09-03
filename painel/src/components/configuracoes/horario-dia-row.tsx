@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import type { HorarioDia } from "@/lib/mock-data/configuracoes";
+import type { HorarioDia } from "@/lib/api/configuracoes";
 
 interface HorarioDiaRowProps {
   horario: HorarioDia;
