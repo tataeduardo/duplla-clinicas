@@ -207,6 +207,37 @@ existentes, só passa a valer a partir da mudança.
 4. Volte a antecedência mínima para 0 e confirme que agendar para
    daqui a 5 minutos volta a funcionar normalmente.
 
+### Fundação WhatsApp
+
+Cada clínica conecta seu próprio número do WhatsApp Business
+(`whatsappPhoneNumberId`/`whatsappAccessToken`, configuráveis em
+Configurações — o token nunca é reexibido depois de salvo).
+`POST /webhook` valida a assinatura da Meta (`WHATSAPP_APP_SECRET`),
+identifica a clínica pelo `phone_number_id` recebido, e salva
+mensagens de texto em `conversas` (criando o lead se for a primeira
+vez que aquele telefone escreve). Reentregas do mesmo `wamid` pela
+Meta não duplicam a mensagem. Ainda não há resposta automática — isso
+é o próximo sub-projeto ("Cérebro do agente"). Sem credenciais reais
+da Meta configuradas ainda; o botão "Enviar mensagem de teste" em
+Configurações serve para validar a conexão assim que houver.
+
+### Verificar a Fundação WhatsApp
+
+1. Com Postgres e backend rodando, e um `WHATSAPP_APP_SECRET` de teste
+   no `server/.env`, simule um payload de mensagem da Meta (ver Task 3
+   do plano `docs/superpowers/plans/2026-09-03-fundacao-whatsapp.md`
+   para o formato exato) contra `POST /webhook`, com uma assinatura
+   HMAC-SHA256 válida — confirme que a mensagem é salva em `conversas`
+   e um lead é criado.
+2. Reenvie o mesmo payload (mesmo `wamid`) — confirme que não duplica.
+3. Envie com um `phone_number_id` desconhecido — confirme que é
+   ignorado (`200`, nada salvo).
+4. Envie sem assinatura válida — confirme `401`.
+5. Em Configurações, preencha `phone_number_id`/token e confirme que
+   persiste sem nunca reexibir o token depois de salvo.
+6. Quando houver credenciais reais da Meta: use "Enviar mensagem de
+   teste" e confirme que a mensagem chega no WhatsApp de verdade.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um
