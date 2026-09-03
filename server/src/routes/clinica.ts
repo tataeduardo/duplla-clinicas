@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { clinicas } from "../db/schema.js";
 import { withClinicaContext } from "../db/tenant-context.js";
 import { requireAuth } from "../middleware/require-auth.js";
+import { enviarMensagemWhatsapp, WhatsappEnvioError } from "../lib/whatsapp.js";
 
 export const clinicaRouter = Router();
 
@@ -73,6 +74,8 @@ clinicaRouter.get("/", requireAuth, async (req, res, next) => {
           duracaoPadraoMinutos: clinicas.duracaoPadraoMinutos,
           antecedenciaMinimaHoras: clinicas.antecedenciaMinimaHoras,
           servicosPrestados: clinicas.servicosPrestados,
+          whatsappPhoneNumberId: clinicas.whatsappPhoneNumberId,
+          whatsappAccessToken: clinicas.whatsappAccessToken,
         })
         .from(clinicas)
         .where(eq(clinicas.id, clinicaId));
@@ -85,7 +88,12 @@ clinicaRouter.get("/", requireAuth, async (req, res, next) => {
       return;
     }
 
-    res.json(clinica);
+    const { whatsappAccessToken, ...clinicaSemToken } = clinica;
+
+    res.json({
+      ...clinicaSemToken,
+      whatsappConfigurado: Boolean(clinica.whatsappPhoneNumberId) && Boolean(whatsappAccessToken),
+    });
   } catch (err) {
     next(err);
   }
@@ -107,6 +115,8 @@ clinicaRouter.patch("/", requireAuth, async (req, res, next) => {
       duracaoPadraoMinutos,
       antecedenciaMinimaHoras,
       servicosPrestados,
+      whatsappPhoneNumberId,
+      whatsappAccessToken,
     } = req.body ?? {};
 
     const atualizacoes: Partial<{
@@ -117,6 +127,8 @@ clinicaRouter.patch("/", requireAuth, async (req, res, next) => {
       duracaoPadraoMinutos: number;
       antecedenciaMinimaHoras: number;
       servicosPrestados: string[];
+      whatsappPhoneNumberId: string | null;
+      whatsappAccessToken: string | null;
     }> = {};
 
     if (nome !== undefined) {
@@ -185,6 +197,28 @@ clinicaRouter.patch("/", requireAuth, async (req, res, next) => {
       atualizacoes.servicosPrestados = servicos;
     }
 
+    if (whatsappPhoneNumberId !== undefined) {
+      if (
+        whatsappPhoneNumberId !== null &&
+        (typeof whatsappPhoneNumberId !== "string" || !whatsappPhoneNumberId.trim())
+      ) {
+        res.status(400).json({ error: "Campo 'whatsappPhoneNumberId' inválido" });
+        return;
+      }
+      atualizacoes.whatsappPhoneNumberId = whatsappPhoneNumberId;
+    }
+
+    if (whatsappAccessToken !== undefined) {
+      if (
+        whatsappAccessToken !== null &&
+        (typeof whatsappAccessToken !== "string" || !whatsappAccessToken.trim())
+      ) {
+        res.status(400).json({ error: "Campo 'whatsappAccessToken' inválido" });
+        return;
+      }
+      atualizacoes.whatsappAccessToken = whatsappAccessToken;
+    }
+
     if (Object.keys(atualizacoes).length === 0) {
       res.status(400).json({ error: "Nenhum campo para atualizar" });
       return;
@@ -206,6 +240,41 @@ clinicaRouter.patch("/", requireAuth, async (req, res, next) => {
     }
 
     res.json({ id: atualizado.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+clinicaRouter.post("/whatsapp-teste", requireAuth, async (req, res, next) => {
+  try {
+    if (!req.clinicaId) {
+      res.status(401).json({ error: "Não autenticado" });
+      return;
+    }
+    const clinicaId = req.clinicaId;
+
+    const { telefone } = req.body ?? {};
+
+    if (typeof telefone !== "string" || !telefone.trim()) {
+      res.status(400).json({ error: "Campo 'telefone' é obrigatório" });
+      return;
+    }
+
+    try {
+      await enviarMensagemWhatsapp(
+        clinicaId,
+        telefone.trim(),
+        "Conexão com o WhatsApp configurada com sucesso ✅",
+      );
+    } catch (err) {
+      if (err instanceof WhatsappEnvioError) {
+        res.status(400).json({ error: err.message });
+        return;
+      }
+      throw err;
+    }
+
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
