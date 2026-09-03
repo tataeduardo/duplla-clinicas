@@ -181,6 +181,32 @@ exigir um profissional para ter a data alterada.
 5. Abra o dia na Agenda e confirme que os agendamentos aparecem
    agrupados por profissional.
 
+### Configurações da clínica
+
+`GET`/`PATCH /painel/clinica` leem e gravam os dados editáveis da
+clínica autenticada: nome, tipo, prompt customizado, horário de
+funcionamento, serviços prestados, duração padrão da consulta e
+antecedência mínima para agendar. `duracaoPadraoMinutos` (default 30)
+e `antecedenciaMinimaHoras` (default 0) alimentam diretamente as
+checagens de conflito/disponibilidade/antecedência da Agenda por
+Profissional — mudar esses valores não revalida agendamentos já
+existentes, só passa a valer a partir da mudança.
+
+### Verificar Configurações da clínica
+
+1. Com Postgres, backend e painel rodando e login feito, abra
+   Configurações e confirme que os campos carregam com dados reais
+   (não mais o mock).
+2. Mude a duração padrão da consulta para 45 minutos e salve. Na
+   Agenda, confirme que dois agendamentos com 30 min de diferença para
+   o mesmo profissional agora dão conflito (`409`), e que 45 min de
+   diferença exata é aceito.
+3. Mude a antecedência mínima para 2 horas e salve. Tente criar um
+   agendamento para daqui a 30 minutos — confirme o erro específico de
+   antecedência (`400`).
+4. Volte a antecedência mínima para 0 e confirme que agendar para
+   daqui a 5 minutos volta a funcionar normalmente.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um
