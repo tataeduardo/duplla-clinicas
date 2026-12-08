@@ -238,6 +238,42 @@ Configurações serve para validar a conexão assim que houver.
 6. Quando houver credenciais reais da Meta: use "Enviar mensagem de
    teste" e confirme que a mensagem chega no WhatsApp de verdade.
 
+### Cérebro do agente
+
+Depois que `POST /webhook` salva a mensagem recebida e responde `200`
+para a Meta, o processamento da IA roda em seguida (sem bloquear a
+resposta). O agente (Claude/Anthropic, modelo `claude-sonnet-5`) recebe
+como contexto o prompt customizado, horário de funcionamento, serviços
+prestados, profissionais ativos e o histórico da conversa, e pode
+chamar três ferramentas: `consultar_disponibilidade`,
+`criar_agendamento` (sempre reaproveitando as mesmas checagens de
+conflito/disponibilidade/antecedência já usadas no painel, grava
+`origem: "agente_ia"`) e `escalar_para_humano` (marca
+`leads.status = "aguardando_humano"` — a partir daí o lead para de
+receber resposta automática até um humano resolver, hoje só manual no
+banco). Qualquer erro inesperado no processamento também escala para
+humano automaticamente.
+
+### Verificar o Cérebro do Agente
+
+1. Reconecte o túnel ngrok e atualize o "URL de callback" no painel da
+   Meta (a URL muda a cada sessão nova de túnel — ver
+   `docs/superpowers/specs/2026-09-03-fundacao-whatsapp-design.md`
+   para o passo a passo original).
+2. Mande "Qual o horário de funcionamento?" pelo WhatsApp e confirme
+   que a resposta reflete o que está cadastrado em Configurações.
+3. Peça pra marcar uma consulta; confirme que o agente consulta
+   disponibilidade antes de propor horário, cria o agendamento de
+   verdade (visível na Agenda do painel, com `origem: "agente_ia"` no
+   banco), e confirma pro paciente.
+4. Tente marcar um horário já ocupado e confirme que o agente percebe
+   e oferece outro.
+5. Pergunte algo fora do escopo (ex.: uma reclamação) e confirme que o
+   agente avisa que vai verificar, marca o lead como
+   `"aguardando_humano"` (`SELECT status FROM leads WHERE id = '...'`),
+   e que uma mensagem seguinte desse mesmo paciente não gera nova
+   resposta automática.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um
