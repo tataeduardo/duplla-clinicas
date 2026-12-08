@@ -4,6 +4,7 @@ import { db } from "../db/client.js";
 import { clinicas, conversas } from "../db/schema.js";
 import { withClinicaContext } from "../db/tenant-context.js";
 import { encontrarOuCriarLead, verificarAssinaturaWebhook } from "../lib/whatsapp.js";
+import { processarMensagemAgente } from "../lib/agente.js";
 
 export const webhookRouter = Router();
 
@@ -25,6 +26,12 @@ interface ChangeWhatsapp {
 
 interface PayloadWebhook {
   entry?: { changes?: ChangeWhatsapp[] }[];
+}
+
+interface ProcessamentoPendente {
+  clinicaId: string;
+  leadId: string;
+  telefone: string;
 }
 
 webhookRouter.get("/", (req, res) => {
@@ -51,6 +58,7 @@ webhookRouter.post("/", async (req, res, next) => {
     }
 
     const payload = req.body as PayloadWebhook;
+    const pendentes: ProcessamentoPendente[] = [];
 
     for (const entry of payload.entry ?? []) {
       for (const change of entry.changes ?? []) {
@@ -83,10 +91,12 @@ webhookRouter.post("/", async (req, res, next) => {
                 conteudo: texto,
                 whatsappMessageId: mensagem.id,
               });
+              pendentes.push({ clinicaId: clinica.id, leadId, telefone: mensagem.from });
             } catch (err) {
               if ((err as { code?: string }).code !== CODIGO_VIOLACAO_UNICA) {
                 throw err;
               }
+              // mensagem duplicada (reentrega da Meta) - não reprocessa com a IA
             }
           });
         }
@@ -94,6 +104,12 @@ webhookRouter.post("/", async (req, res, next) => {
     }
 
     res.sendStatus(200);
+
+    for (const pendente of pendentes) {
+      processarMensagemAgente(pendente.clinicaId, pendente.leadId, pendente.telefone).catch((err) => {
+        console.error("erro ao processar mensagem do agente:", err);
+      });
+    }
   } catch (err) {
     next(err);
   }
