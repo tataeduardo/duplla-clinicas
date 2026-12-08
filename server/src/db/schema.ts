@@ -75,6 +75,7 @@ export const agendamentos = pgTable("agendamentos", {
   dataHora: timestamp("data_hora", { withTimezone: true }).notNull(),
   status: text("status").notNull().default("confirmado"),
   observacoes: text("observacoes"),
+  origem: text("origem"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
