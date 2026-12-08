@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { and, eq, gte, lt, ne } from "drizzle-orm";
-import { agendamentos, leads, profissionais, profissionalDisponibilidade } from "../db/schema.js";
+import { agendamentos, conversas, leads, profissionais, profissionalDisponibilidade } from "../db/schema.js";
 import type { Tx } from "../db/tenant-context.js";
 import {
   validarAntecedenciaMinima,
@@ -119,7 +119,7 @@ async function consultarDisponibilidade(
 
     let cursor = new Date(inicioBloco);
     while (cursor.getTime() + duracaoMs <= fimBloco.getTime()) {
-      if (!conflitaComExistente(cursor)) {
+      if (cursor.getTime() > Date.now() && !conflitaComExistente(cursor)) {
         horariosLivres.push(cursor.toISOString());
       }
       cursor = new Date(cursor.getTime() + duracaoMs);
@@ -139,6 +139,10 @@ async function criarAgendamentoViaAgente(
   duracaoMinutos: number,
   antecedenciaMinimaHoras: number,
 ): Promise<{ sucesso: true; id: string } | { sucesso: false; mensagem: string }> {
+  if (dataHora.getTime() <= Date.now()) {
+    return { sucesso: false, mensagem: "Não é possível criar um agendamento no passado" };
+  }
+
   const antecedencia = validarAntecedenciaMinima(dataHora, antecedenciaMinimaHoras);
   if (!antecedencia.valido) {
     return { sucesso: false, mensagem: antecedencia.mensagem };
@@ -185,11 +189,23 @@ async function criarAgendamentoViaAgente(
   return { sucesso: true, id: criado.id };
 }
 
-async function escalarParaHumano(tx: Tx, clinicaId: string, leadId: string): Promise<void> {
+async function escalarParaHumano(
+  tx: Tx,
+  clinicaId: string,
+  leadId: string,
+  motivo: string,
+): Promise<void> {
   await tx
     .update(leads)
     .set({ status: "aguardando_humano" })
     .where(and(eq(leads.id, leadId), eq(leads.clinicaId, clinicaId)));
+
+  await tx.insert(conversas).values({
+    clinicaId,
+    leadId,
+    papel: "assistant",
+    conteudo: `[Sistema] Conversa escalada para atendimento humano. Motivo: ${motivo}`,
+  });
 }
 
 export async function executarFerramenta(
@@ -235,7 +251,8 @@ export async function executarFerramenta(
     }
 
     case "escalar_para_humano": {
-      await escalarParaHumano(tx, contexto.clinicaId, contexto.leadId);
+      const motivo = typeof entrada.motivo === "string" ? entrada.motivo : "não informado";
+      await escalarParaHumano(tx, contexto.clinicaId, contexto.leadId, motivo);
       return { sucesso: true };
     }
 
