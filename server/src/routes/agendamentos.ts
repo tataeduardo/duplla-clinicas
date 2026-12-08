@@ -30,7 +30,7 @@ async function buscarConfiguracoesAgenda(
   return clinica ?? null;
 }
 
-function validarAntecedenciaMinima(
+export function validarAntecedenciaMinima(
   dataHora: Date,
   antecedenciaMinimaHoras: number,
 ): { valido: true } | { valido: false; mensagem: string } {
@@ -47,7 +47,7 @@ function validarAntecedenciaMinima(
   return { valido: true };
 }
 
-async function verificarConflito(
+export async function verificarConflito(
   tx: Tx,
   clinicaId: string,
   profissionalId: string,
@@ -74,7 +74,7 @@ async function verificarConflito(
   return linhas.some((linha) => linha.id !== agendamentoIdExcluido);
 }
 
-async function verificarDisponibilidade(
+export async function verificarDisponibilidade(
   tx: Tx,
   clinicaId: string,
   profissionalId: string,
