@@ -12,7 +12,7 @@ import type { ConversaDetalhe } from "@/lib/api/conversas";
 interface ConversaDetailProps {
   conversa: ConversaDetalhe;
   onTogglePausado: () => void;
-  onEnviarMensagem: (texto: string) => void;
+  onEnviarMensagem: (texto: string) => Promise<boolean>;
   onVoltar: () => void;
 }
 
@@ -23,16 +23,24 @@ export function ConversaDetail({
   onVoltar,
 }: ConversaDetailProps) {
   const [rascunho, setRascunho] = useState("");
+  const [enviando, setEnviando] = useState(false);
   const pausado = conversa.lead.status === "pausado";
   const janelaExpirada =
     !conversa.lead.janela24hExpiraEm ||
     new Date(conversa.lead.janela24hExpiraEm).getTime() <= Date.now();
 
-  function handleEnviar() {
+  async function handleEnviar() {
     const texto = rascunho.trim();
-    if (!texto) return;
-    onEnviarMensagem(texto);
-    setRascunho("");
+    if (!texto || enviando) return;
+    setEnviando(true);
+    try {
+      const sucesso = await onEnviarMensagem(texto);
+      if (sucesso) {
+        setRascunho("");
+      }
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -95,7 +103,7 @@ export function ConversaDetail({
         <div className="mt-2 flex justify-end">
           <Button
             size="sm"
-            disabled={!pausado || !rascunho.trim() || janelaExpirada}
+            disabled={!pausado || !rascunho.trim() || janelaExpirada || enviando}
             onClick={handleEnviar}
           >
             Enviar

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { ConversaList } from "./conversa-list";
@@ -14,30 +15,61 @@ import {
   type ConversaResumo,
   type ConversaDetalhe,
 } from "@/lib/api/conversas";
+import { SessaoExpiradaError } from "@/lib/api/sessao";
 
 const INTERVALO_LISTA_MS = 15_000;
 const INTERVALO_DETALHE_MS = 5_000;
 
 export function ConversasView() {
+  const router = useRouter();
   const [conversas, setConversas] = useState<ConversaResumo[] | null>(null);
   const [selecionadaId, setSelecionadaId] = useState("");
   const [detalhe, setDetalhe] = useState<ConversaDetalhe | null>(null);
 
+  const selecionadaIdRef = useRef(selecionadaId);
+  selecionadaIdRef.current = selecionadaId;
+
+  // Evita toast repetido a cada ciclo de polling enquanto o mesmo erro persistir.
+  const listaComFalhaRef = useRef(false);
+  const detalheComFalhaRef = useRef(false);
+
   const recarregarLista = useCallback(async () => {
     try {
       setConversas(await listarConversas());
+      listaComFalhaRef.current = false;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível carregar as conversas");
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      if (!listaComFalhaRef.current) {
+        toast.error(err instanceof Error && err.message ? err.message : "Não foi possível carregar as conversas");
+      }
+      listaComFalhaRef.current = true;
     }
-  }, []);
+  }, [router]);
 
-  const recarregarDetalhe = useCallback(async (leadId: string) => {
-    try {
-      setDetalhe(await buscarConversa(leadId));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível carregar a conversa");
-    }
-  }, []);
+  const recarregarDetalhe = useCallback(
+    async (leadId: string) => {
+      try {
+        const conversa = await buscarConversa(leadId);
+        if (selecionadaIdRef.current !== leadId) return;
+        setDetalhe(conversa);
+        detalheComFalhaRef.current = false;
+      } catch (err) {
+        if (selecionadaIdRef.current !== leadId) return;
+        if (err instanceof SessaoExpiradaError) {
+          router.push("/login");
+          return;
+        }
+        if (!detalheComFalhaRef.current) {
+          toast.error(err instanceof Error && err.message ? err.message : "Não foi possível carregar a conversa");
+        }
+        detalheComFalhaRef.current = true;
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     recarregarLista();
@@ -46,8 +78,9 @@ export function ConversasView() {
   }, [recarregarLista]);
 
   useEffect(() => {
+    setDetalhe(null);
+    detalheComFalhaRef.current = false;
     if (!selecionadaId) {
-      setDetalhe(null);
       return;
     }
     recarregarDetalhe(selecionadaId);
@@ -65,16 +98,26 @@ export function ConversasView() {
       }
       await Promise.all([recarregarDetalhe(selecionadaId), recarregarLista()]);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível alterar o status do agente");
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return;
+      }
+      toast.error(err instanceof Error && err.message ? err.message : "Não foi possível alterar o status do agente");
     }
   }
 
-  async function handleEnviarMensagem(texto: string) {
+  async function handleEnviarMensagem(texto: string): Promise<boolean> {
     try {
       await enviarMensagemManual(selecionadaId, texto);
       await Promise.all([recarregarDetalhe(selecionadaId), recarregarLista()]);
+      return true;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível enviar a mensagem");
+      if (err instanceof SessaoExpiradaError) {
+        router.push("/login");
+        return false;
+      }
+      toast.error(err instanceof Error && err.message ? err.message : "Não foi possível enviar a mensagem");
+      return false;
     }
   }
 
@@ -98,6 +141,7 @@ export function ConversasView() {
       <div className={cn("w-full flex-1", !selecionadaId && "hidden md:flex")}>
         {detalhe ? (
           <ConversaDetail
+            key={detalhe.lead.id}
             conversa={detalhe}
             onTogglePausado={handleTogglePausado}
             onEnviarMensagem={handleEnviarMensagem}

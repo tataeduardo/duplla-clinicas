@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/conversas/status-badge";
 import { listarConversas, type ConversaResumo } from "@/lib/api/conversas";
+import { SessaoExpiradaError } from "@/lib/api/sessao";
 import type { SummaryMetric } from "@/lib/api/dashboard";
 
 function formatarHorarioRelativo(iso: string): string {
@@ -16,14 +18,31 @@ function formatarHorarioRelativo(iso: string): string {
   return `há ${horas}h`;
 }
 
+const MAX_CONVERSAS = 5;
+
 export function ConversasDestaqueCard({ metric }: { metric: SummaryMetric }) {
+  const router = useRouter();
   const [conversas, setConversas] = useState<ConversaResumo[] | null>(null);
 
   useEffect(() => {
     listarConversas()
-      .then((resumos) => setConversas(resumos.filter((r) => r.status === "pausado").slice(0, 5)))
-      .catch(() => setConversas([]));
-  }, []);
+      .then((resumos) => {
+        // Prioriza conversas pausadas (aguardando atendimento); se não houver
+        // nenhuma, ou para completar os slots restantes, usa as mais recentes.
+        const pausadas = resumos.filter((r) => r.status === "pausado");
+        const restante = resumos
+          .filter((r) => r.status !== "pausado")
+          .slice(0, Math.max(0, MAX_CONVERSAS - pausadas.length));
+        setConversas([...pausadas, ...restante].slice(0, MAX_CONVERSAS));
+      })
+      .catch((err) => {
+        if (err instanceof SessaoExpiradaError) {
+          router.push("/login");
+          return;
+        }
+        setConversas([]);
+      });
+  }, [router]);
 
   return (
     <Card className="flex flex-col transition-shadow hover:shadow-md">
@@ -42,6 +61,8 @@ export function ConversasDestaqueCard({ metric }: { metric: SummaryMetric }) {
         <div className="flex-1 space-y-2.5">
           {conversas === null ? (
             <p className="text-sm text-muted-foreground">Carregando...</p>
+          ) : conversas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma conversa aguardando atendimento.</p>
           ) : (
             conversas.map((conversa) => {
               const ultimaMensagem = conversa.ultimaMensagem;

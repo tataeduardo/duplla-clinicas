@@ -249,10 +249,12 @@ chamar três ferramentas: `consultar_disponibilidade`,
 `criar_agendamento` (sempre reaproveitando as mesmas checagens de
 conflito/disponibilidade/antecedência já usadas no painel, grava
 `origem: "agente_ia"`) e `escalar_para_humano` (marca
-`leads.status = "aguardando_humano"` — a partir daí o lead para de
-receber resposta automática até um humano resolver, hoje só manual no
-banco). Qualquer erro inesperado no processamento também escala para
-humano automaticamente.
+`leads.agente_pausado = true` — a partir daí o lead para de receber
+resposta automática até um humano retomar o agente). Qualquer erro
+inesperado no processamento também escala para humano automaticamente.
+Reativar a resposta automática não é mais manual no banco: desde o
+sub-projeto "Conversas no painel" (abaixo), isso é feito pelo botão
+"Retomar agente" na tela de Conversas do painel.
 
 ### Verificar o Cérebro do Agente
 
@@ -269,10 +271,53 @@ humano automaticamente.
 4. Tente marcar um horário já ocupado e confirme que o agente percebe
    e oferece outro.
 5. Pergunte algo fora do escopo (ex.: uma reclamação) e confirme que o
-   agente avisa que vai verificar, marca o lead como
-   `"aguardando_humano"` (`SELECT status FROM leads WHERE id = '...'`),
-   e que uma mensagem seguinte desse mesmo paciente não gera nova
-   resposta automática.
+   agente avisa que vai verificar, marca o lead como pausado
+   (`SELECT agente_pausado FROM leads WHERE id = '...'` deve retornar
+   `true`), e que uma mensagem seguinte desse mesmo paciente não gera
+   nova resposta automática. Para reativar, use o botão "Retomar
+   agente" na tela de Conversas do painel (ver seção seguinte) — não é
+   mais necessário editar o banco manualmente.
+
+### Conversas no painel
+
+A tela de Conversas do painel (`/conversas`) mostra as conversas reais
+de todas as clínicas: `GET /painel/conversas` lista um resumo por lead
+(status, última mensagem, janela de 24h) e `GET
+/painel/conversas/:leadId` traz o histórico completo de mensagens de
+um lead. `POST /painel/conversas/:leadId/pausar` e `.../retomar`
+alternam `leads.agente_pausado`. `POST
+/painel/conversas/:leadId/mensagens` permite que um atendente humano
+responda manualmente pelo WhatsApp — só funciona se o agente estiver
+pausado (`409` caso contrário) e dentro da janela de 24h da Meta: como
+em qualquer integração do WhatsApp Business, só é possível iniciar
+contato por mensagem de template fora dessa janela, então o envio de
+texto livre exige que o paciente tenha escrito há menos de 24h
+(`409` se a janela expirou). O card "Destaque" do Dashboard reaproveita
+os mesmos dados de `GET /painel/conversas`.
+
+### Verificar Conversas no painel
+
+Sem testes automatizados novos além de `pnpm typecheck`/`pnpm build`.
+Verificação manual real, reaproveitando o ambiente (ngrok + WhatsApp
+real) já validado no ciclo anterior:
+
+- **Ver conversa real**: abrir a tela de Conversas e confirmar que as
+  mensagens reais trocadas nos testes do Cérebro do Agente aparecem
+  certinho, com os status corretos.
+- **Pausar e responder manualmente**: pausar uma conversa ativa, mandar
+  uma mensagem pelo painel, confirmar que ela chega de verdade no
+  WhatsApp (celular) e fica salva como `"clinica"` na conversa.
+- **Bloqueio sem pausa**: tentar mandar mensagem numa conversa que não
+  está pausada e confirmar o `409`.
+- **Retomar**: retomar o agente numa conversa pausada, mandar uma nova
+  mensagem pelo WhatsApp (paciente) e confirmar que a IA volta a
+  responder automaticamente.
+- **Janela expirada**: forçar a última mensagem do lead a ter mais de
+  24h (ajustando `created_at` direto no banco) e confirmar que o campo
+  de texto fica desabilitado com o aviso, e que a rota de envio
+  manual retorna `409`.
+- **Dashboard**: confirmar que o card "Destaque" mostra os mesmos dados
+  reais da tela de Conversas.
 
 ### Variáveis de ambiente
 
