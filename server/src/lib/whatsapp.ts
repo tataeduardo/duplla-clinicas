@@ -79,6 +79,7 @@ export async function enviarMensagemWhatsapp(
   clinicaId: string,
   telefone: string,
   texto: string,
+  enviadoPorHumano = false,
 ): Promise<void> {
   const credenciais = await withClinicaContext(clinicaId, async (tx) => {
     const [clinica] = await tx
@@ -135,6 +136,7 @@ export async function enviarMensagemWhatsapp(
       leadId,
       papel: "assistant",
       conteudo: texto,
+      enviadoPorHumano,
     });
   });
 }
