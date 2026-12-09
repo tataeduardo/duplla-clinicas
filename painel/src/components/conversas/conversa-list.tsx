@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./status-badge";
 import { cn } from "@/lib/utils";
-import type { Conversa } from "@/lib/mock-data/conversas";
+import type { ConversaResumo } from "@/lib/api/conversas";
 
 function formatarHorarioRelativo(iso: string): string {
   const minutos = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -14,7 +14,7 @@ function formatarHorarioRelativo(iso: string): string {
 }
 
 interface ConversaListProps {
-  conversas: Conversa[];
+  conversas: ConversaResumo[];
   selecionadaId: string;
   onSelecionar: (id: string) => void;
 }
@@ -27,8 +27,8 @@ export function ConversaList({ conversas, selecionadaId, onSelecionar }: Convers
     if (!termo) return conversas;
     return conversas.filter(
       (conversa) =>
-        conversa.leadNome.toLowerCase().includes(termo) ||
-        conversa.leadTelefone.toLowerCase().includes(termo),
+        (conversa.nome ?? "").toLowerCase().includes(termo) ||
+        conversa.telefone.toLowerCase().includes(termo),
     );
   }, [busca, conversas]);
 
@@ -43,21 +43,21 @@ export function ConversaList({ conversas, selecionadaId, onSelecionar }: Convers
       </div>
       <div className="flex-1 overflow-y-auto">
         {conversasFiltradas.map((conversa) => {
-          const ultimaMensagem = conversa.mensagens[conversa.mensagens.length - 1];
+          const ultimaMensagem = conversa.ultimaMensagem;
           return (
             <button
-              key={conversa.id}
+              key={conversa.leadId}
               type="button"
-              onClick={() => onSelecionar(conversa.id)}
+              onClick={() => onSelecionar(conversa.leadId)}
               className={cn(
                 "flex w-full flex-col gap-1 border-b px-4 py-3 text-left transition-colors",
-                conversa.id === selecionadaId
+                conversa.leadId === selecionadaId
                   ? "bg-brand-magenta/10 hover:bg-brand-magenta/15"
                   : "hover:bg-muted",
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-medium">{conversa.leadNome}</span>
+                <span className="truncate font-medium">{conversa.nome ?? conversa.telefone}</span>
                 <StatusBadge status={conversa.status} />
               </div>
               <p className="truncate text-sm text-muted-foreground">

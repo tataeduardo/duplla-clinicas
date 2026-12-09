@@ -6,8 +6,7 @@ import { MessageCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/conversas/status-badge";
-import { getConversasDestaqueDashboard } from "@/lib/mock-data/conversas-destaque";
-import type { Conversa } from "@/lib/mock-data/conversas";
+import { listarConversas, type ConversaResumo } from "@/lib/api/conversas";
 import type { SummaryMetric } from "@/lib/api/dashboard";
 
 function formatarHorarioRelativo(iso: string): string {
@@ -18,10 +17,12 @@ function formatarHorarioRelativo(iso: string): string {
 }
 
 export function ConversasDestaqueCard({ metric }: { metric: SummaryMetric }) {
-  const [conversas, setConversas] = useState<Conversa[] | null>(null);
+  const [conversas, setConversas] = useState<ConversaResumo[] | null>(null);
 
   useEffect(() => {
-    setConversas(getConversasDestaqueDashboard());
+    listarConversas()
+      .then((resumos) => setConversas(resumos.filter((r) => r.status === "pausado").slice(0, 5)))
+      .catch(() => setConversas([]));
   }, []);
 
   return (
@@ -43,14 +44,16 @@ export function ConversasDestaqueCard({ metric }: { metric: SummaryMetric }) {
             <p className="text-sm text-muted-foreground">Carregando...</p>
           ) : (
             conversas.map((conversa) => {
-              const ultimaMensagem = conversa.mensagens[conversa.mensagens.length - 1];
+              const ultimaMensagem = conversa.ultimaMensagem;
               return (
                 <div
-                  key={conversa.id}
+                  key={conversa.leadId}
                   className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-accent-muted/50 hover:bg-accent-muted/5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{conversa.leadNome}</p>
+                    <p className="truncate text-sm font-medium">
+                      {conversa.nome ?? conversa.telefone}
+                    </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {ultimaMensagem?.conteudo ?? "Sem mensagens"}
                     </p>

@@ -7,10 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "./status-badge";
 import { Janela24hBadge } from "./janela-24h-badge";
 import { MensagemBubble } from "./mensagem-bubble";
-import type { Conversa } from "@/lib/mock-data/conversas";
+import type { ConversaDetalhe } from "@/lib/api/conversas";
 
 interface ConversaDetailProps {
-  conversa: Conversa;
+  conversa: ConversaDetalhe;
   onTogglePausado: () => void;
   onEnviarMensagem: (texto: string) => void;
   onVoltar: () => void;
@@ -23,7 +23,10 @@ export function ConversaDetail({
   onVoltar,
 }: ConversaDetailProps) {
   const [rascunho, setRascunho] = useState("");
-  const pausado = conversa.status === "pausado";
+  const pausado = conversa.lead.status === "pausado";
+  const janelaExpirada =
+    !conversa.lead.janela24hExpiraEm ||
+    new Date(conversa.lead.janela24hExpiraEm).getTime() <= Date.now();
 
   function handleEnviar() {
     const texto = rascunho.trim();
@@ -46,13 +49,15 @@ export function ConversaDetail({
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <p className="font-medium">{conversa.leadNome}</p>
-            <p className="text-sm text-muted-foreground">{conversa.leadTelefone}</p>
+            <p className="font-medium">{conversa.lead.nome ?? conversa.lead.telefone}</p>
+            <p className="text-sm text-muted-foreground">{conversa.lead.telefone}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <StatusBadge status={conversa.status} />
-          <Janela24hBadge expiraEm={conversa.janela24hExpiraEm} />
+          <StatusBadge status={conversa.lead.status} />
+          {conversa.lead.janela24hExpiraEm && (
+            <Janela24hBadge expiraEm={conversa.lead.janela24hExpiraEm} />
+          )}
           <Button size="sm" variant={pausado ? "default" : "outline"} onClick={onTogglePausado}>
             {pausado ? (
               <>
@@ -77,12 +82,22 @@ export function ConversaDetail({
         <Textarea
           value={rascunho}
           onChange={(event) => setRascunho(event.target.value)}
-          placeholder={pausado ? "Digite sua resposta..." : "Pause o agente para responder manualmente"}
-          disabled={!pausado}
+          placeholder={
+            !pausado
+              ? "Pause o agente para responder manualmente"
+              : janelaExpirada
+                ? "A janela de 24h para responder esse paciente expirou"
+                : "Digite sua resposta..."
+          }
+          disabled={!pausado || janelaExpirada}
           rows={2}
         />
         <div className="mt-2 flex justify-end">
-          <Button size="sm" disabled={!pausado || !rascunho.trim()} onClick={handleEnviar}>
+          <Button
+            size="sm"
+            disabled={!pausado || !rascunho.trim() || janelaExpirada}
+            onClick={handleEnviar}
+          >
             Enviar
           </Button>
         </div>

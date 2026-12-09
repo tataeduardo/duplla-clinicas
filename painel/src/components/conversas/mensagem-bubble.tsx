@@ -1,6 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Mensagem } from "@/lib/mock-data/conversas";
+import type { Mensagem } from "@/lib/api/conversas";
 
 function formatarHorario(iso: string): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
