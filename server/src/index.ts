@@ -6,6 +6,7 @@ import { agendamentosRouter } from "./routes/agendamentos.js";
 import { authRouter } from "./routes/auth.js";
 import { baseConhecimentoRouter } from "./routes/base-conhecimento.js";
 import { clinicaRouter } from "./routes/clinica.js";
+import { conversasRouter } from "./routes/conversas.js";
 import { leadsRouter } from "./routes/leads.js";
 import { painelRouter } from "./routes/painel.js";
 import { profissionaisRouter } from "./routes/profissionais.js";
@@ -31,6 +32,7 @@ app.use("/painel/leads", leadsRouter);
 app.use("/painel/agendamentos", agendamentosRouter);
 app.use("/painel/base-conhecimento", baseConhecimentoRouter);
 app.use("/painel/clinica", clinicaRouter);
+app.use("/painel/conversas", conversasRouter);
 app.use("/painel/profissionais", profissionaisRouter);
 app.use("/webhook", webhookRouter);
 
