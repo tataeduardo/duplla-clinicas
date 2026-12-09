@@ -197,7 +197,7 @@ async function escalarParaHumano(
 ): Promise<void> {
   await tx
     .update(leads)
-    .set({ status: "aguardando_humano" })
+    .set({ agentePausado: true })
     .where(and(eq(leads.id, leadId), eq(leads.clinicaId, clinicaId)));
 
   await tx.insert(conversas).values({

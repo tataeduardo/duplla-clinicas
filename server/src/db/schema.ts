@@ -48,6 +48,7 @@ export const leads = pgTable(
     nome: text("nome"),
     status: text("status").notNull().default("novo"),
     origem: text("origem"),
+    agentePausado: boolean("agente_pausado").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -64,6 +65,7 @@ export const conversas = pgTable("conversas", {
   conteudo: text("conteudo").notNull(),
   // unicidade parcial (WHERE NOT NULL) aplicada só via migration 0007, não modelável como unique() aqui
   whatsappMessageId: text("whatsapp_message_id"),
+  enviadoPorHumano: boolean("enviado_por_humano").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

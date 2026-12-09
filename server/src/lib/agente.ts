@@ -125,13 +125,13 @@ async function processarMensagemAgenteInterno(
   try {
     const lead = await withClinicaContext(clinicaId, async (tx) => {
       const [linha] = await tx
-        .select({ status: leads.status })
+        .select({ agentePausado: leads.agentePausado })
         .from(leads)
         .where(and(eq(leads.id, leadId), eq(leads.clinicaId, clinicaId)));
       return linha ?? null;
     });
 
-    if (!lead || lead.status === "aguardando_humano") return;
+    if (!lead || lead.agentePausado) return;
 
     const contexto = await withClinicaContext(clinicaId, async (tx) => {
       const [clinicaLinha] = await tx
