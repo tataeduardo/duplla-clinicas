@@ -319,6 +319,53 @@ real) já validado no ciclo anterior:
 - **Dashboard**: confirmar que o card "Destaque" mostra os mesmos dados
   reais da tela de Conversas.
 
+### Robustez para produção (rate limiting, limite de agendamentos, fuso)
+
+Quatro ajustes de robustez pensando em lançar para clínicas reais:
+
+- **Rate limiting do agente de IA**: `server/src/lib/rate-limiter.ts`
+  implementa uma janela deslizante simples em memória. `agente.ts`
+  limita o processamento de mensagens a 15 por lead/minuto e 120 por
+  clínica/minuto; ao exceder, a mensagem do paciente fica salva
+  normalmente (o `webhook.ts` já grava antes de chamar o agente), mas o
+  agente não chama a Anthropic nem responde — só loga um aviso. Protege
+  contra custo/abuso de um número específico ou de uma clínica inteira.
+- **Limite de agendamentos futuros por lead**: `contarAgendamentosFuturos`
+  e `LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD` (= 3) em
+  `server/src/routes/agendamentos.ts` bloqueiam a criação de um novo
+  agendamento (`409` na rota manual, mensagem explicativa pela IA) quando
+  o lead já tem esse número de agendamentos futuros não cancelados.
+  Vale tanto para o agendamento manual (painel) quanto para o criado
+  pelo agente de IA.
+- **SDK da Anthropic**: atualizado de `^0.32.1` para `1.19.0`. A
+  superfície usada (`messages.create`, tool calling clássico, sem
+  streaming) não teve breaking changes — typecheck limpo sem nenhuma
+  alteração de código além da versão no `package.json`.
+- **Fuso horário**: `server/src/index.ts` fixa
+  `process.env.TZ = "America/Sao_Paulo"` como a primeira linha do
+  processo. Antes disso, todo o código de disponibilidade/agenda
+  (`agendamentos.ts`, `agente-ferramentas.ts`) dependia implicitamente
+  de o processo Node já estar rodando nesse fuso — o que é verdade em
+  desenvolvimento, mas não é garantido numa hospedagem em produção
+  (muitos provedores usam UTC por padrão). Não resolve clínicas em
+  fusos diferentes entre si (não é o caso hoje — YAGNI).
+
+### Verificar a robustez para produção
+
+Sem testes automatizados novos além de `pnpm typecheck`/`pnpm build`
+(já confirmados limpos). Verificação manual:
+
+- **Rate limit**: mandar mais de 15 mensagens pelo mesmo número de
+  WhatsApp em menos de um minuto e confirmar nos logs do servidor o
+  aviso `limite de mensagens do agente atingido` a partir da 16ª.
+- **Limite de agendamentos**: com um lead de teste, criar 3 agendamentos
+  futuros e confirmar que o 4º é bloqueado — tanto pedindo pela IA no
+  WhatsApp (ela deve explicar o motivo) quanto tentando pelo painel
+  (deve retornar `409`).
+- **Fuso**: rodar `node -e "console.log(new Date().toString())"` dentro
+  de `server/` e confirmar que mostra horário de Brasília
+  independentemente do fuso do sistema operacional.
+
 ### Variáveis de ambiente
 
 Além das já documentadas em `.env.example`, defina `JWT_SECRET` com um

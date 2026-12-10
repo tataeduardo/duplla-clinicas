@@ -3,6 +3,8 @@ import { and, eq, gte, lt, ne } from "drizzle-orm";
 import { agendamentos, conversas, leads, profissionais, profissionalDisponibilidade } from "../db/schema.js";
 import type { Tx } from "../db/tenant-context.js";
 import {
+  contarAgendamentosFuturos,
+  LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD,
   validarAntecedenciaMinima,
   verificarConflito,
   verificarDisponibilidade,
@@ -146,6 +148,14 @@ async function criarAgendamentoViaAgente(
   const antecedencia = validarAntecedenciaMinima(dataHora, antecedenciaMinimaHoras);
   if (!antecedencia.valido) {
     return { sucesso: false, mensagem: antecedencia.mensagem };
+  }
+
+  const totalFuturos = await contarAgendamentosFuturos(tx, clinicaId, leadId);
+  if (totalFuturos >= LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD) {
+    return {
+      sucesso: false,
+      mensagem: `O paciente já tem ${totalFuturos} agendamento(s) futuro(s) marcado(s) (limite: ${LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD}). Para marcar outro, é preciso cancelar algum existente entrando em contato direto com a clínica.`,
+    };
   }
 
   const [profissional] = await tx

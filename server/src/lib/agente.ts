@@ -6,10 +6,14 @@ import { withClinicaContext } from "../db/tenant-context.js";
 import { anthropic } from "../agent/anthropic.js";
 import { enviarMensagemWhatsapp } from "./whatsapp.js";
 import { FERRAMENTAS, executarFerramenta, type ContextoFerramenta } from "./agente-ferramentas.js";
+import { permitir } from "./rate-limiter.js";
 
 const MODELO_ANTHROPIC = "claude-sonnet-5";
 const MAX_CHAMADAS_FERRAMENTA = 5;
 const MAX_MENSAGENS_HISTORICO = 20;
+const JANELA_RATE_LIMIT_MS = 60_000;
+const LIMITE_MENSAGENS_POR_LEAD = 15;
+const LIMITE_MENSAGENS_POR_CLINICA = 120;
 
 interface ConfigClinicaAgente {
   promptCustomizado: string | null;
@@ -132,6 +136,24 @@ async function processarMensagemAgenteInterno(
     });
 
     if (!lead || lead.agentePausado) return;
+
+    const dentroDoLimiteLead = permitir(
+      `lead:${leadId}`,
+      LIMITE_MENSAGENS_POR_LEAD,
+      JANELA_RATE_LIMIT_MS,
+    );
+    const dentroDoLimiteClinica = permitir(
+      `clinica:${clinicaId}`,
+      LIMITE_MENSAGENS_POR_CLINICA,
+      JANELA_RATE_LIMIT_MS,
+    );
+
+    if (!dentroDoLimiteLead || !dentroDoLimiteClinica) {
+      console.warn(
+        `limite de mensagens do agente atingido (lead=${leadId}, clinica=${clinicaId}); mensagem ignorada`,
+      );
+      return;
+    }
 
     const contexto = await withClinicaContext(clinicaId, async (tx) => {
       const [clinicaLinha] = await tx

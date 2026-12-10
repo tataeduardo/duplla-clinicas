@@ -47,6 +47,28 @@ export function validarAntecedenciaMinima(
   return { valido: true };
 }
 
+export const LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD = 3;
+
+export async function contarAgendamentosFuturos(
+  tx: Tx,
+  clinicaId: string,
+  leadId: string,
+): Promise<number> {
+  const linhas = await tx
+    .select({ id: agendamentos.id })
+    .from(agendamentos)
+    .where(
+      and(
+        eq(agendamentos.clinicaId, clinicaId),
+        eq(agendamentos.leadId, leadId),
+        ne(agendamentos.status, "cancelado"),
+        gt(agendamentos.dataHora, new Date()),
+      ),
+    );
+
+  return linhas.length;
+}
+
 export async function verificarConflito(
   tx: Tx,
   clinicaId: string,
@@ -311,6 +333,17 @@ agendamentosRouter.post("/", requireAuth, async (req, res, next) => {
 
           leadIdFinal = leadCriado.id;
         }
+      }
+
+      const totalFuturos = await contarAgendamentosFuturos(tx, clinicaId, leadIdFinal);
+      if (totalFuturos >= LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD) {
+        return {
+          tipo: "erro",
+          status: 409,
+          corpo: {
+            error: `Lead já tem ${totalFuturos} agendamento(s) futuro(s) (limite: ${LIMITE_AGENDAMENTOS_FUTUROS_POR_LEAD})`,
+          },
+        };
       }
 
       const [agendamentoCriado] = await tx
